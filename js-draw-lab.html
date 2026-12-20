@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JS Draw Lab — لوحة رسم بالكود</title>
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#141922; --line:#242c39; --text:#eef2f7; --muted:#94a3b8;
+    --amber:#f0a541; --teal:#4fd1c5; --rose:#f4738c; --cream:#f6efe4; --violet:#9d8cf5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);line-height:1.65;
+    font-family:"Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",system-ui,-apple-system,sans-serif;
+    -webkit-text-size-adjust:100%}
+  .wrap{max-width:720px;margin:0 auto;padding:16px 14px 48px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 14px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.2px}
+  .brand svg{width:24px;height:24px}
+  .lang{border:1px solid var(--line);background:#111621;color:var(--muted);border-radius:999px;
+    padding:6px 13px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+  .lang:hover{color:var(--text)}
+  h1{font-size:22px;margin:2px 0 4px;line-height:1.4;font-weight:700}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+  .stage{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);
+    box-shadow:0 24px 60px -40px #000;background:#080a0f}
+  canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+  .hint{position:absolute;bottom:8px;inset-inline-start:10px;font-size:11px;color:#8fa0b5;
+    background:rgba(8,10,15,.66);border:1px solid #232c3a;border-radius:999px;padding:3px 9px;pointer-events:none}
+  .tools{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{font-family:inherit;font-size:12.5px;font-weight:600;color:var(--muted);background:#111722;
+    border:1px solid var(--line);border-radius:11px;padding:9px 13px;cursor:pointer}
+  .chip.on{color:#0b0d12;background:var(--amber);border-color:var(--amber)}
+  .sw{width:32px;height:32px;border-radius:10px;border:2px solid transparent;cursor:pointer;padding:0}
+  .sw.on{border-color:#fff;box-shadow:0 0 0 2px #0b0d12 inset}
+  .actions{display:flex;gap:8px;margin-top:2px}
+  .actions .chip{flex:1 1 auto;text-align:center}
+  .primary{color:#0b0d12;background:var(--cream);border-color:var(--cream);font-weight:700}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:16px}
+  .card h2{font-size:12.5px;color:var(--muted);margin:0 0 8px;letter-spacing:.3px}
+  .card p{margin:0;font-size:13.5px;color:#cbd6e4}
+  ul.facts{margin:0;padding-inline-start:18px;font-size:13.5px;color:#cbd6e4}
+  ul.facts li{margin:5px 0}
+  footer{color:#6b7a8f;font-size:12px;margin-top:18px;line-height:1.9}
+  .tag{display:inline-block;font-size:11.5px;color:#9fb4c9;border:1px solid #22303f;background:#101720;
+    border-radius:999px;padding:3px 9px;margin:6px 4px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 19c3.6-1.2 5-8 7.6-8S16 17 20 15.4" stroke="#f0a541" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="6.4" cy="7.2" r="2.1" stroke="#4fd1c5" stroke-width="1.8"/>
+      </svg>
+      <span>JS Draw Lab</span>
+    </div>
+    <button class="lang" id="langBtn" type="button">English</button>
+  </header>
+
+  <h1 data-ar="لوحة رسم تعمل في المتصفح" data-en="A drawing canvas that runs in the browser">لوحة رسم تعمل في المتصفح</h1>
+  <p class="sub" data-ar="رسم باللمس مع تماثل رباعي، وخمسة أقلام، وتوليد أشكال بالكود. تُحفظ اللوحة كصورة PNG."
+     data-en="Touch drawing with four-way symmetry, five brushes and code-generated shapes. The canvas saves as a PNG.">رسم باللمس مع تماثل رباعي، وخمسة أقلام، وتوليد أشكال بالكود. تُحفظ اللوحة كصورة PNG.</p>
+
+  <div class="stage">
+    <canvas id="cv" width="900" height="1120" aria-label="Drawing canvas"></canvas>
+    <span class="hint" id="hint" data-ar="اسحب إصبعك على اللوحة" data-en="Drag a finger on the canvas">اسحب إصبعك على اللوحة</span>
+  </div>
+
+  <div class="tools">
+    <div class="row" id="brushes">
+      <button class="chip on" data-brush="ink" type="button" data-ar="قلم رفيع" data-en="Fine ink">قلم رفيع</button>
+      <button class="chip" data-brush="brush" type="button" data-ar="فرشاة" data-en="Brush">فرشاة</button>
+      <button class="chip" data-brush="dots" type="button" data-ar="نقاط" data-en="Dots">نقاط</button>
+      <button class="chip on" data-sym="4" type="button" data-ar="تماثل رباعي" data-en="4-way symmetry">تماثل رباعي</button>
+    </div>
+    <div class="row" id="palette">
+      <button class="sw on" style="background:#f0a541" data-c="#f0a541" type="button" aria-label="amber"></button>
+      <button class="sw" style="background:#4fd1c5" data-c="#4fd1c5" type="button" aria-label="teal"></button>
+      <button class="sw" style="background:#f4738c" data-c="#f4738c" type="button" aria-label="rose"></button>
+      <button class="sw" style="background:#9d8cf5" data-c="#9d8cf5" type="button" aria-label="violet"></button>
+      <button class="sw" style="background:#f6efe4" data-c="#f6efe4" type="button" aria-label="cream"></button>
+    </div>
+    <div class="actions">
+      <button class="chip primary" id="gen" type="button" data-ar="توليد جديد" data-en="Generate">توليد جديد</button>
+      <button class="chip" id="undo" type="button" data-ar="تراجع" data-en="Undo">تراجع</button>
+      <button class="chip" id="clear" type="button" data-ar="مسح" data-en="Clear">مسح</button>
+      <button class="chip" id="save" type="button" data-ar="حفظ PNG" data-en="Save PNG">حفظ PNG</button>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2 data-ar="ما الذي تفعله اللوحة" data-en="What the canvas does">ما الذي تفعله اللوحة</h2>
+    <ul class="facts">
+      <li data-ar="ترسم باللمس أو بالفأرة، وكل خط يظهر أربع مرات بتماثل حول المركز."
+          data-en="Draw by touch or mouse; every line appears four times, mirrored around the centre.">ترسم باللمس أو بالفأرة، وكل خط يظهر أربع مرات بتماثل حول المركز.</li>
+      <li data-ar="زر «توليد جديد» يرسم تكوينًا هندسيًا كاملًا بالكود من رقم عشوائي واحد."
+          data-en="Generate draws a whole geometric composition in code from a single random seed.">زر «توليد جديد» يرسم تكوينًا هندسيًا كاملًا بالكود من رقم عشوائي واحد.</li>
+      <li data-ar="«حفظ PNG» ينزّل اللوحة صورة جاهزة للنشر."
+          data-en="Save PNG downloads the canvas as an image ready to publish.">«حفظ PNG» ينزّل اللوحة صورة جاهزة للنشر.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <span data-ar="HTML و CSS و JavaScript على canvas واحد، بلا مكتبات وبلا إنترنت." data-en="HTML, CSS and JavaScript on one canvas, no libraries, no network.">HTML و CSS و JavaScript على canvas واحد، بلا مكتبات وبلا إنترنت.</span>
+    <div>
+      <span class="tag">Canvas 2D</span><span class="tag">Pointer Events</span>
+      <span class="tag">PRNG</span><span class="tag">PNG export</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  var W = 900, H = 1120;
+  var PALETTE = ["#f0a541", "#4fd1c5", "#f4738c", "#9d8cf5", "#f6efe4"];
+  var color = PALETTE[0], brush = "ink", sym = 4, stack = [], drawing = false, lastPt = null, seed = 7;
+
+  function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  function fit(){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var cssW = cv.clientWidth || W;
+    cv.width = Math.round(cssW * dpr);
+    cv.height = Math.round(cssW * (H / W) * dpr);
+    ctx.setTransform(dpr * cssW / W, 0, 0, dpr * cssW / W, 0, 0);
+    redrawBase();
+  }
+
+  function background(){
+    var g = ctx.createRadialGradient(W*0.5, H*0.42, 40, W*0.5, H*0.5, W*0.92);
+    g.addColorStop(0, "#151d2a"); g.addColorStop(0.55, "#0d1219"); g.addColorStop(1, "#080a0f");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+
+  function compose(s){
+    var rnd = mulberry32(s * 2654435761 % 4294967296);
+    background();
+    var cx = W/2, cy = H/2;
+    // soft orbiting arcs
+    for(var i=0;i<26;i++){
+      var r = 70 + rnd()*430, a0 = rnd()*Math.PI*2, a1 = a0 + 0.5 + rnd()*2.4;
+      ctx.beginPath();
+      ctx.arc(cx + (rnd()-0.5)*90, cy + (rnd()-0.5)*90, r, a0, a1);
+      ctx.strokeStyle = PALETTE[Math.floor(rnd()*PALETTE.length)];
+      ctx.globalAlpha = 0.10 + rnd()*0.30;
+      ctx.lineWidth = 0.8 + rnd()*5;
+      ctx.stroke();
+    }
+    // petal rings
+    for(var ring=0; ring<4; ring++){
+      var n = 7 + ring*4, rr = 90 + ring*72;
+      for(var k=0;k<n;k++){
+        var ang = k/n*Math.PI*2 + ring*0.22;
+        var x = cx + Math.cos(ang)*rr, y = cy + Math.sin(ang)*rr*0.92;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.quadraticCurveTo(cx + Math.cos(ang+0.5)*rr*0.7, cy + Math.sin(ang+0.5)*rr*0.6, x, y);
+        ctx.strokeStyle = PALETTE[(k+ring) % PALETTE.length];
+        ctx.globalAlpha = 0.12 + rnd()*0.16;
+        ctx.lineWidth = 1 + rnd()*2.4;
+        ctx.stroke();
+      }
+    }
+    // dots along a lissajous
+    ctx.globalAlpha = 1;
+    for(var d=0; d<420; d++){
+      var t = d/420*Math.PI*2;
+      var px = cx + Math.sin(t*3 + s)*W*0.34;
+      var py = cy + Math.sin(t*2 + s*0.7)*H*0.34;
+      ctx.beginPath();
+      ctx.arc(px, py, 0.9 + (d%7)*0.5, 0, Math.PI*2);
+      ctx.fillStyle = PALETTE[d % PALETTE.length];
+      ctx.globalAlpha = 0.18 + rnd()*0.5;
+      ctx.fill();
+    }
+    // core
+    ctx.globalAlpha = 0.9;
+    ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI*2);
+    ctx.fillStyle = "#f6efe4"; ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  function redrawBase(){ compose(seed); }
+  function snapshot(){
+    if(stack.length > 8) stack.shift();
+    stack.push(cv.toDataURL("image/png"));
+  }
+  function restore(url){
+    var img = new Image();
+    img.onload = function(){ ctx.clearRect(0,0,W,H); ctx.drawImage(img, 0, 0, W, H); };
+    img.src = url;
+  }
+
+  function transforms(p){
+    var cx = W/2, cy = H/2;
+    var pts = [{x:p.x, y:p.y}];
+    if(sym >= 2) pts.push({x:W - p.x, y:p.y});
+    if(sym >= 4){ pts.push({x:p.x, y:H - p.y}, {x:W - p.x, y:H - p.y}); }
+    return pts;
+  }
+  function styleFor(kind){
+    if(kind === "brush"){ ctx.lineWidth = 13; ctx.globalAlpha = 0.20; ctx.lineCap = "round"; }
+    else if(kind === "dots"){ ctx.lineWidth = 3; ctx.globalAlpha = 0.85; }
+    else { ctx.lineWidth = 2.2; ctx.globalAlpha = 0.92; ctx.lineCap = "round"; }
+    ctx.strokeStyle = color; ctx.fillStyle = color;
+  }
+  function stroke(from, to, kind){
+    transforms(from).forEach(function(a, i){
+      var b = transforms(to)[i];
+      styleFor(kind);
+      if(kind === "dots"){
+        ctx.beginPath(); ctx.arc(b.x, b.y, 2.6, 0, Math.PI*2); ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function pos(e){
+    var r = cv.getBoundingClientRect();
+    var t = e.touches ? e.touches[0] : e;
+    return { x:(t.clientX - r.left) * (W / r.width), y:(t.clientY - r.top) * (H / r.height) };
+  }
+  cv.addEventListener("pointerdown", function(e){
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    snapshot(); drawing = true; lastPt = pos(e);
+    stroke(lastPt, {x:lastPt.x+0.1, y:lastPt.y+0.1}, brush);
+    document.getElementById("hint").style.opacity = "0";
+  });
+  cv.addEventListener("pointermove", function(e){
+    if(!drawing) return;
+    e.preventDefault();
+    var p = pos(e);
+    stroke(lastPt, p, brush);
+    lastPt = p;
+  });
+  ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+    cv.addEventListener(ev, function(){ drawing = false; lastPt = null; });
+  });
+
+  document.getElementById("brushes").addEventListener("click", function(e){
+    var b = e.target.closest("[data-brush]"), s = e.target.closest("[data-sym]");
+    if(b){
+      brush = b.dataset.brush;
+      Array.prototype.forEach.call(this.querySelectorAll("[data-brush]"), function(x){ x.classList.toggle("on", x === b); });
+    }
+    if(s){
+      sym = sym === 4 ? 2 : sym === 2 ? 1 : 4;
+      s.dataset.ar = sym === 4 ? "تماثل رباعي" : sym === 2 ? "تماثل ثنائي" : "بلا تماثل";
+      s.dataset.en = sym === 4 ? "4-way symmetry" : sym === 2 ? "2-way symmetry" : "No symmetry";
+      s.textContent = s.dataset[lang];
+    }
+  });
+  document.getElementById("palette").addEventListener("click", function(e){
+    var sw = e.target.closest("[data-c]"); if(!sw) return;
+    color = sw.dataset.c;
+    Array.prototype.forEach.call(this.querySelectorAll("[data-c]"), function(x){ x.classList.toggle("on", x === sw); });
+  });
+  document.getElementById("gen").addEventListener("click", function(){
+    snapshot();
+    seed = Math.floor(Math.random()*1e6);
+    redrawBase();
+  });
+  document.getElementById("undo").addEventListener("click", function(){
+    var url = stack.pop(); if(url) restore(url);
+  });
+  document.getElementById("clear").addEventListener("click", function(){
+    snapshot(); background();
+  });
+  document.getElementById("save").addEventListener("click", function(){
+    var a = document.createElement("a");
+    a.download = "draw-lab-" + Date.now() + ".png";
+    a.href = cv.toDataURL("image/png");
+    a.click();
+  });
+
+  var lang = "ar";
+  document.getElementById("langBtn").addEventListener("click", function(){
+    lang = lang === "ar" ? "en" : "ar";
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    this.textContent = lang === "ar" ? "English" : "العربية";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-ar]"), function(n){
+      var v = n.dataset[lang]; if(v) n.textContent = v;
+    });
+  });
+
+  window.addEventListener("resize", function(){ fit(); });
+  fit();
+})();
+</script>
+</body>
+</html>
