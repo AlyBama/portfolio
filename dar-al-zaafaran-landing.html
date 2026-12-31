@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>دار الزعفران — مشاوي على الفحم في المعادي</title>
+<title>Dar Al Zaafaran — Charcoal Grills in Maadi</title>
 <style>
   :root{
     --night:#0f2b26; --night2:#153a33; --gold:#c9a227; --sand:#f6f1e6; --paper:#fffdf7;
@@ -291,19 +291,34 @@
 <script>
 (function(){
   "use strict";
-  var lang = "ar";
+  var lang = "en";
   var btn = document.getElementById("langBtn");
-  btn.addEventListener("click", function(){
-    lang = lang === "ar" ? "en" : "ar";
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-    btn.textContent = lang === "ar" ? "English" : "العربية";
+  function apply(l){
+    lang = l;
+    document.documentElement.lang = l;
+    document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+    btn.textContent = l === "ar" ? "English" : "\u0627\u0644\u0639\u0631\u0628\u064a\u0629";
     Array.prototype.forEach.call(document.querySelectorAll("[data-ar]"), function(n){
-      var v = n.dataset[lang]; if(v) n.textContent = v;
+      var v = n.dataset[l]; if(v) n.textContent = v;
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-ph-ar]"), function(n){
-      var v = n.dataset["ph" + (lang === "ar" ? "Ar" : "En")]; if(v) n.placeholder = v;
+      var v = n.dataset["ph" + (l === "ar" ? "Ar" : "En")]; if(v) n.placeholder = v;
     });
+    document.title = l === "ar" ? "\u062f\u0627\u0631 \u0627\u0644\u0632\u0639\u0641\u0631\u0627\u0646 \u2014 \u0645\u0634\u0627\u0648\u064a \u0639\u0644\u0649 \u0627\u0644\u0641\u062d\u0645 \u0641\u064a \u0627\u0644\u0645\u0639\u0627\u062f\u064a" : "Dar Al Zaafaran \u2014 Charcoal Grills in Maadi";
+  }
+  function setUrl(l){
+    try{
+      var u = new URL(location.href);
+      if(l === "ar"){ u.searchParams.set("lang","ar"); } else { u.searchParams.delete("lang"); }
+      history.replaceState(null, "", u.toString());
+    }catch(e){}
+  }
+  var wantAr = false;
+  try{ wantAr = new URLSearchParams(location.search).get("lang") === "ar"; }catch(e){}
+  apply(wantAr ? "ar" : "en");
+  btn.addEventListener("click", function(){
+    apply(lang === "ar" ? "en" : "ar");
+    setUrl(lang);
   });
 
   var form = document.getElementById("bookForm");
