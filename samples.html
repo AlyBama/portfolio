@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One-page sites for small businesses — samples</title>
+<style>
+  :root{
+    --paper:#f2efe9; --ink:#12161b; --muted:#5c6672; --line:#dcd5c9; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);line-height:1.6;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:28px 18px 64px}
+  header.top{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;
+    padding-bottom:18px;border-bottom:1px solid var(--line)}
+  .who{font-weight:800;font-size:17px;letter-spacing:-.2px}
+  .who span{display:block;font-weight:500;font-size:13px;color:var(--muted);letter-spacing:0}
+  .contact{font-size:13px;color:var(--muted)}
+  .contact a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+  h1.lead{font-size:clamp(24px,4.4vw,34px);line-height:1.2;letter-spacing:-.6px;margin:26px 0 8px;max-width:22ch}
+  p.sub{margin:0 0 8px;color:var(--muted);max-width:60ch;font-size:16px}
+  .facts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 30px}
+  .facts span{font-size:12.5px;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--line);
+    border-radius:999px;padding:6px 11px}
+  .label{display:flex;align-items:center;gap:10px;margin:34px 0 10px;font-size:13px;font-weight:700;
+    letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
+  .label b{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:50%;
+    background:var(--ink);color:#fff;font-size:12px;letter-spacing:0}
+  .frame{border-radius:18px;overflow:hidden;box-shadow:0 18px 40px -24px rgba(16,22,30,.45);background:var(--card);
+    border:1px solid rgba(16,22,30,.08)}
+  .site{--a:#1f2933;--b:#2f3b47;--accent:#f0a202;--accent-ink:#1a1206}
+  .site.plumb{--a:#0f2233;--b:#16354e;--accent:#22b8cf;--accent-ink:#04222a}
+  .site.garden{--a:#1c3524;--b:#27492f;--accent:#d7e8a4;--accent-ink:#16240f}
+  .hero{background:linear-gradient(150deg,var(--a),var(--b));color:#fff;padding:26px 22px 30px;position:relative;overflow:hidden}
+  .hero:after{content:"";position:absolute;inset:auto -60px -80px auto;width:260px;height:260px;border-radius:50%;
+    background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.16),transparent 62%)}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:2}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15px;letter-spacing:-.2px}
+  .mark{width:26px;height:26px;border-radius:7px;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink);font-size:13px;font-weight:900}
+  .phone{font-size:13px;font-weight:700;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35);
+    padding:7px 11px;border-radius:999px;white-space:nowrap}
+  .hero h2{font-size:clamp(22px,3.4vw,30px);line-height:1.18;letter-spacing:-.5px;margin:26px 0 8px;max-width:20ch;position:relative;z-index:2}
+  .hero p{margin:0;color:rgba(255,255,255,.82);max-width:44ch;font-size:14.5px;position:relative;z-index:2}
+  .cta{display:inline-flex;align-items:center;gap:8px;margin-top:18px;background:var(--accent);color:var(--accent-ink);
+    font-weight:800;font-size:14px;text-decoration:none;padding:12px 16px;border-radius:10px;position:relative;z-index:2}
+  .svc{display:grid;grid-template-columns:1fr;gap:0}
+  @media(min-width:720px){.svc{grid-template-columns:repeat(4,1fr)}}
+  .svc div{padding:14px 18px;border-top:1px solid #ece7dd;font-size:13.5px;font-weight:600;color:#1c242c}
+  .svc div span{display:block;font-weight:500;color:#6b7683;font-size:12.5px;margin-top:2px}
+  .trust{display:flex;flex-wrap:wrap;gap:10px;padding:14px 18px;background:#faf8f4;border-top:1px solid #ece7dd}
+  .trust i{font-style:normal;font-size:12px;font-weight:700;color:#3a4550;background:#fff;border:1px solid #e6e0d4;
+    border-radius:6px;padding:5px 9px}
+  .note{margin:10px 2px 0;font-size:12.5px;color:var(--muted)}
+  footer.end{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  footer.end strong{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="who">Ali Ahmed<span>One-page sites for small local businesses</span></div>
+    <div class="contact"><a href="mailto:alyhelmy121@gmail.com">alyhelmy121@gmail.com</a></div>
+  </header>
+
+  <h1 class="lead">A one-page site for a small business, built in two days.</h1>
+  <p class="sub">Three samples below: a roofer, a plumber and a gardener. Each one is a single HTML file that loads in about a second, works on any phone, and needs no maintenance.</p>
+  <div class="facts">
+    <span>One page</span><span>Works on a phone</span><span>Loads in about a second</span><span>No monthly platform fee</span>
+  </div>
+
+  <div class="label"><b>1</b> Roofer — Kendal</div>
+  <div class="frame">
+    <div class="site">
+      <div class="hero">
+        <div class="bar">
+          <div class="brand"><span class="mark">N</span> Northgate Roofing</div>
+          <a class="phone" href="tel:01234567890">01234 567 890</a>
+        </div>
+        <h2>Roof repairs and re-roofing in Kendal</h2>
+        <p>Slate, tile and flat roofs. Free estimates, written quotes, and no call-out fee.</p>
+        <a class="cta" href="#">Get a free estimate</a>
+      </div>
+      <div class="svc">
+        <div>Roof repairs<span>Storm damage, leaks, slipped slates</span></div>
+        <div>Re-roofing<span>Slate, tile and felt flat roofs</span></div>
+        <div>Guttering<span>Cleaning, repair and replacement</span></div>
+        <div>Chimneys<span>Repointing and flashing</span></div>
+      </div>
+      <div class="trust"><i>Fully insured</i><i>12-year workmanship guarantee</i><i>Covering Kendal and South Lakes</i></div>
+    </div>
+  </div>
+  <p class="note">Sample content. Name, number and town are placeholders.</p>
+
+  <div class="label"><b>2</b> Plumber — Norwich</div>
+  <div class="frame">
+    <div class="site plumb">
+      <div class="hero">
+        <div class="bar">
+          <div class="brand"><span class="mark">H</span> Halstead Plumbing</div>
+          <a class="phone" href="tel:01603000000">01603 000 000</a>
+        </div>
+        <h2>Boilers, leaks and bathrooms in Norwich</h2>
+        <p>Gas Safe registered. Same-day call-outs across Norwich and Norfolk.</p>
+        <a class="cta" href="#">Book a visit</a>
+      </div>
+      <div class="svc">
+        <div>Boiler servicing<span>Service, repair and replacement</span></div>
+        <div>Leaks<span>Found and fixed the same day</span></div>
+        <div>Bathrooms<span>Full fit-outs, tiling and showers</span></div>
+        <div>Radiators<span>Power flushing and new installs</span></div>
+      </div>
+      <div class="trust"><i>Gas Safe registered</i><i>Price agreed before we start</i><i>Same-day call-out</i></div>
+    </div>
+  </div>
+  <p class="note">Sample content. Name, number and town are placeholders.</p>
+
+  <div class="label"><b>3</b> Gardener — Truro</div>
+  <div class="frame">
+    <div class="site garden">
+      <div class="hero">
+        <div class="bar">
+          <div class="brand"><span class="mark">G</span> Green Acre Gardens</div>
+          <a class="phone" href="tel:01872000000">01872 000 000</a>
+        </div>
+        <h2>Garden maintenance in Truro</h2>
+        <p>Weekly or fortnightly visits. Lawns, hedges, borders and garden clearance.</p>
+        <a class="cta" href="#">Ask for a quote</a>
+      </div>
+      <div class="svc">
+        <div>Lawns<span>Cutting, edging and feeding</span></div>
+        <div>Hedges<span>Trimming and shaping</span></div>
+        <div>Borders<span>Weeding, mulching and planting</span></div>
+        <div>Clearance<span>Overgrown gardens cleared</span></div>
+      </div>
+      <div class="trust"><i>Weekly or fortnightly</i><i>No contract</i><i>Green waste taken away</i></div>
+    </div>
+  </div>
+  <p class="note">Sample content. Name, number and town are placeholders.</p>
+
+  <footer class="end">
+    <strong>Ali Ahmed</strong> — I build one-page sites for small businesses: fixed price, two days, mobile first.<br>
+    <a href="mailto:alyhelmy121@gmail.com">alyhelmy121@gmail.com</a>
+  </footer>
+</div>
+</body>
+</html>
