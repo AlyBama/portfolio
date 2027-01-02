@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050914">
+<meta name="description" content="الأرنب والسلحفاة — سباق مهام رمزي على مسار واحد">
+<link rel="icon" href="data:,">
+<title>الأرنب والسلحفاة — سباق المهام</title>
+<style>
+:root{
+  --bg:#050914; --panel:#101a36; --line:#263a66; --text:#eaf0ff; --muted:#8ea0c8;
+  --spark:#39e6d0; --spark2:#7cf7e8; --stone:#f5a524; --stone2:#ffd166;
+  --green:#3ddc84; --red:#ff5d6c;
+  --font:"Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font);overscroll-behavior:none}
+body{touch-action:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:relative;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 0;pointer-events:none}
+.hud-group{display:flex;align-items:center;gap:6px;pointer-events:none}
+.hud-group.right{pointer-events:auto}
+.pill{display:flex;align-items:center;gap:5px;background:rgba(16,26,54,.72);border:1px solid rgba(120,160,255,.18);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap}
+.pill b{font-size:14px;color:#fff;line-height:1}
+.pill-k{color:#8ea0c8;font-size:9px;font-weight:800;letter-spacing:.03em}
+.score{display:flex;align-items:center;gap:5px;background:rgba(16,26,54,.72);border:1px solid rgba(120,160,255,.18);border-radius:999px;padding:5px 11px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.score-ico{color:var(--spark);font-size:11px}
+.score b{font-size:15px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
+.icon-btn{pointer-events:auto;width:32px;height:32px;border-radius:10px;border:1px solid rgba(120,160,255,.2);background:rgba(16,26,54,.72);color:#dbe6ff;font:inherit;font-size:12px;font-weight:900;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.icon-btn:active{transform:scale(.94)}
+.icon-btn.lang{font-size:11px;letter-spacing:.02em}
+#mapWrap{position:relative;z-index:5;display:flex;align-items:center;gap:9px;padding:7px 16px 0;pointer-events:none}
+#map{position:relative;flex:1;height:7px;border-radius:999px;background:#141f3c;border:1px solid #263a66}
+.map-rail{position:absolute;inset:0;border-radius:999px;background:linear-gradient(90deg,rgba(57,230,208,.18),rgba(245,165,36,.16))}
+.map-marker{position:absolute;top:50%;width:11px;height:11px;transform:translate(-50%,-50%);will-change:left;z-index:2}
+.map-marker.player{border-radius:3px;background:var(--spark);box-shadow:0 0 9px rgba(57,230,208,.85)}
+.map-marker.rival{border-radius:50%;background:var(--stone);box-shadow:0 0 9px rgba(245,165,36,.8)}
+.map-tick{position:absolute;top:50%;width:3px;height:13px;border-radius:2px;background:#3a4c78;transform:translate(-50%,-50%)}
+.map-tick.done{background:var(--green);box-shadow:0 0 6px rgba(61,220,132,.7)}
+#gapLabel{min-width:74px;text-align:center;font-size:10px;font-weight:900;color:#8ea0c8;white-space:nowrap;font-variant-numeric:tabular-nums}
+#gapLabel.ahead{color:#7cf7e8}
+#gapLabel.behind{color:#ff9aa4}
+#bottom{position:relative;z-index:6;margin-top:auto;padding:8px 12px calc(12px + env(safe-area-inset-bottom));transition:opacity .18s}
+#runPad{width:100%;height:88px;border-radius:20px;border:1px solid rgba(57,230,208,.35);background:linear-gradient(180deg,rgba(57,230,208,.2),rgba(57,230,208,.05));color:#dffffb;font:inherit;font-weight:900;font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.14);touch-action:none;cursor:pointer;transition:transform .08s,background .12s,box-shadow .12s}
+#runPad.on{background:linear-gradient(180deg,rgba(57,230,208,.4),rgba(57,230,208,.14));box-shadow:0 0 30px rgba(57,230,208,.35),inset 0 1px 0 rgba(255,255,255,.2);transform:scale(.99)}
+#runPad.pulse{animation:padPulse 1s ease-out}
+@keyframes padPulse{0%{box-shadow:0 0 0 0 rgba(57,230,208,.55)}100%{box-shadow:0 0 0 26px rgba(57,230,208,0)}}
+.run-keys{font-size:10px;color:#8ea0c8;font-weight:700;display:none}
+@media (pointer:fine){.run-keys{display:block}}
+#app.menu #levelPill,#app.menu #missionPill,#app.menu #scoreBox,#app.menu #mapWrap,#app.menu #pauseBtn,#app.menu #bottom{display:none}
+#app.inMission #bottom{opacity:0;pointer-events:none}
+#tags{position:fixed;inset:0;z-index:4;pointer-events:none}
+.tag{position:absolute;left:0;top:0;font-size:9px;font-weight:900;letter-spacing:.02em;padding:2px 6px;border-radius:999px;white-space:nowrap;will-change:transform;transition:opacity .2s}
+.tag.you{background:rgba(57,230,208,.16);color:#9ffff2;border:1px solid rgba(57,230,208,.35)}
+.tag.stone{background:rgba(245,165,36,.14);color:#ffd9a0;border:1px solid rgba(245,165,36,.35)}
+#missionPanel{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:20;background:linear-gradient(180deg,rgba(20,32,62,.98),rgba(9,16,34,.99));border:1px solid rgba(120,160,255,.28);border-radius:22px;padding:12px 14px 13px;box-shadow:0 22px 60px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.08);transform:translateY(130%);opacity:0;pointer-events:none;transition:transform .24s cubic-bezier(.2,.9,.2,1),opacity .18s}
+#missionPanel.open{transform:none;opacity:1;pointer-events:auto}
+#missionPanel.miss{animation:missShake .28s}
+@keyframes missShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.mission-top{display:flex;align-items:center;gap:10px}
+.mission-badge{width:46px;height:46px;flex:0 0 46px;border-radius:14px;display:grid;place-items:center;padding:7px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.mission-badge svg{width:100%;height:100%;display:block}
+.mission-text{min-width:0}
+.mission-name{font-size:16px;font-weight:900;line-height:1.25}
+.mission-hint{font-size:11px;color:#9fb0d6;margin-top:2px;line-height:1.35}
+.mission-meta{margin-inline-start:auto;text-align:center;display:flex;flex-direction:column;gap:2px}
+.points{font-size:13px;font-weight:900;color:#7cf7e8;white-space:nowrap}
+.eta{font-size:10px;font-weight:800;color:#ffb0b8;white-space:nowrap}
+.eta.danger{color:#ff5d6c;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.4}}
+.timing{position:relative;height:46px;margin:6px 0 8px;direction:ltr;cursor:pointer;touch-action:none}
+.timing-bar{position:absolute;left:0;right:0;top:50%;height:18px;transform:translateY(-50%);border-radius:999px;background:#0a1226;border:1px solid #2a3c66;overflow:hidden}
+.timing-zone{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,#5cf2b0,#1fb96c);box-shadow:0 0 16px rgba(69,240,160,.65)}
+.timing-center{position:absolute;top:0;bottom:0;background:rgba(255,255,255,.4)}
+.timing-marker{position:absolute;top:50%;left:0;width:6px;height:32px;border-radius:4px;background:#fff;box-shadow:0 0 12px rgba(255,255,255,.9);transform:translate(-50%,-50%);will-change:transform}
+#missionBtn{width:100%;height:52px;border:0;border-radius:14px;background:linear-gradient(180deg,#5cf2df,#22c4b2);color:#04211f;font:inherit;font-weight:900;font-size:17px;box-shadow:0 8px 20px rgba(34,196,178,.3),inset 0 1px 0 rgba(255,255,255,.5);cursor:pointer;touch-action:none}
+#missionBtn:active{transform:scale(.985)}
+.overlay{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(70% 60% at 50% 40%,rgba(8,16,36,.45),rgba(3,6,14,.88));backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);opacity:0;pointer-events:none;transition:opacity .22s;overflow-y:auto;touch-action:pan-y}
+.overlay.show{opacity:1;pointer-events:auto}
+.card{width:min(430px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;background:linear-gradient(180deg,#121d3a 0%,#0a1226 100%);border:1px solid rgba(120,160,255,.22);border-radius:24px;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);transform:translateY(8px) scale(.985);transition:transform .28s cubic-bezier(.2,.9,.2,1);scrollbar-width:none}
+.card::-webkit-scrollbar{display:none}
+.overlay.show .card{transform:none}
+.start-card{text-align:center}
+.logo{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px}
+.logo .ico{width:46px;height:46px;display:block;filter:drop-shadow(0 0 12px rgba(57,230,208,.35))}
+.logo .ico:last-child{filter:drop-shadow(0 0 12px rgba(245,165,36,.35))}
+.logo svg{width:100%;height:100%;display:block}
+.logo .vs{font-size:10px;color:#8ea0c8;font-weight:900;letter-spacing:.12em}
+.start-card h1{margin:0;font-size:clamp(26px,7.4vw,34px);font-weight:900;letter-spacing:-.01em;line-height:1.2}
+.sub{margin:5px 0 0;color:#9fb0d6;font-size:12px;line-height:1.5}
+.how{display:flex;flex-direction:column;gap:8px;margin:14px 0 10px;text-align:start}
+.how-row{display:flex;gap:9px;align-items:flex-start;background:rgba(255,255,255,.03);border:1px solid rgba(120,160,255,.12);border-radius:13px;padding:8px 10px}
+.how-num{flex:0 0 21px;height:21px;border-radius:50%;background:rgba(57,230,208,.14);color:#7cf7e8;display:grid;place-items:center;font-size:11px;font-weight:900;border:1px solid rgba(57,230,208,.35);margin-top:1px}
+.how b{display:block;font-size:12.5px;margin-bottom:1px}
+.how span{display:block;font-size:10.5px;line-height:1.5;color:#9fb0d6}
+.perfect-line{font-size:10.5px;line-height:1.5;color:#ffd166;margin:8px 0 10px;background:rgba(255,209,102,.06);border:1px dashed rgba(255,209,102,.25);border-radius:11px;padding:7px 9px}
+.best{font-size:11px;color:#8ea0c8;font-weight:800;margin-bottom:10px;font-variant-numeric:tabular-nums}
+.btn{width:100%;border:0;border-radius:15px;padding:13px 16px;font:inherit;font-weight:900;font-size:15px;cursor:pointer;transition:transform .08s,filter .15s;touch-action:none}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:linear-gradient(180deg,#5cf2df,#26c9b7);color:#04211f;box-shadow:0 8px 24px rgba(38,201,183,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn.secondary{background:rgba(255,255,255,.06);color:#dbe6ff;border:1px solid rgba(120,160,255,.25);margin-top:8px}
+.btn.ghost{background:transparent;color:#8ea0c8;border:1px solid transparent;margin-top:4px;font-size:12px;padding:9px}
+.hidden{display:none!important}
+.credits{font-size:9.5px;color:#6f80a6;margin-top:10px;line-height:1.5}
+.intro-card{text-align:center}
+.kicker{font-size:10px;letter-spacing:.2em;color:#8ea0c8;font-weight:900}
+.intro-num{font-size:clamp(56px,16vw,76px);font-weight:900;line-height:1;margin:2px 0 6px;background:linear-gradient(180deg,#fff,#7cf7e8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.goal{font-size:14px;font-weight:800;color:#dbe8ff;line-height:1.5}
+.mini-row{display:flex;gap:8px;justify-content:center;margin:12px 0 8px;flex-wrap:wrap}
+.mini{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);padding:8px;display:grid;place-items:center}
+.mini svg{width:100%;height:100%;display:block}
+.speed-row{display:flex;align-items:center;justify-content:center;gap:8px;font-size:10.5px;color:#8ea0c8;font-weight:800;margin-top:6px}
+.dots{display:flex;gap:3px}
+.dots i{width:7px;height:7px;border-radius:50%;background:#243356}
+.dots i.on{background:#f5a524;box-shadow:0 0 6px rgba(245,165,36,.6)}
+.result-card{text-align:center}
+.result-ico{width:56px;height:56px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:rgba(57,230,208,.12);border:1px solid rgba(57,230,208,.35);color:#7cf7e8}
+.result-card.lose .result-ico{background:rgba(255,93,108,.1);border-color:rgba(255,93,108,.35);color:#ff8d98}
+.result-card h2{font-size:23px;margin:0;line-height:1.3}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:13px 0}
+.stat{background:rgba(255,255,255,.04);border:1px solid rgba(120,160,255,.14);border-radius:13px;padding:9px 6px;text-align:center}
+.stat b{display:block;font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
+.stat span{font-size:9.5px;color:#8ea0c8;font-weight:700}
+.total-line{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.04);border:1px solid rgba(120,160,255,.16);border-radius:13px;padding:9px 13px;margin:8px 0 6px;font-weight:800;font-size:12px}
+.total-line b{font-size:19px;color:#7cf7e8;font-variant-numeric:tabular-nums}
+.tip-line{font-size:10.5px;color:#9fb0d6;line-height:1.55;margin:6px 0 13px;min-height:15px}
+.pause-card{text-align:center}
+.pause-card h2{font-size:24px;margin:0 0 14px}
+#countdown{position:fixed;inset:0;z-index:35;display:flex;align-items:flex-start;justify-content:center;padding-top:max(12vh,64px);pointer-events:none;opacity:0;transition:opacity .18s}
+#countdown.show{opacity:1}
+#countdownNum{font-size:clamp(56px,15vw,96px);font-weight:900;color:#fff;text-shadow:0 0 40px rgba(57,230,208,.65),0 10px 30px rgba(0,0,0,.5);line-height:1;font-variant-numeric:tabular-nums}
+#countdownNum.pop{animation:pop .55s cubic-bezier(.2,.9,.2,1)}
+@keyframes pop{0%{transform:scale(.5);opacity:0}40%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+#word{position:fixed;left:0;right:0;top:33%;z-index:30;text-align:center;font-size:clamp(24px,7vw,38px);font-weight:900;pointer-events:none;opacity:0;text-shadow:0 4px 20px rgba(0,0,0,.5)}
+#word.show{animation:wordPop .8s ease-out}
+@keyframes wordPop{0%{opacity:0;transform:scale(.7)}20%{opacity:1;transform:scale(1.05)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-14px) scale(1)}}
+@media (orientation:landscape) and (max-height:520px){
+  #missionPanel{display:grid;grid-template-columns:minmax(120px,auto) 1fr 96px;grid-template-areas:"head timing btn";align-items:center;gap:10px;padding:8px 12px;border-radius:18px}
+  .mission-top{grid-area:head;margin:0;gap:8px}
+  .mission-badge{width:36px;height:36px;flex-basis:36px;padding:5px;border-radius:11px}
+  .mission-name{font-size:12.5px}
+  .mission-hint{font-size:9.5px}
+  .mission-meta{display:none}
+  .timing{grid-area:timing;margin:0;height:36px}
+  #missionBtn{grid-area:btn;height:44px;font-size:13px;border-radius:12px}
+  #runPad{height:60px;font-size:15px;border-radius:16px}
+  #hud{padding-top:calc(4px + env(safe-area-inset-top))}
+  .pill{padding:4px 8px}
+  .score b{font-size:14px}
+  #bottom{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  .start-card h1{font-size:24px}
+  .how{display:none}
+  .overlay{padding:10px}
+  .card{padding:14px 16px;border-radius:18px}
+}
+@media (max-width:360px){
+  .pill{padding:4px 7px;font-size:11px}
+  .pill b{font-size:13px}
+  .icon-btn{width:29px;height:29px}
+  .score b{font-size:14px}
+  .run-keys{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app" class="menu" dir="rtl">
+  <canvas id="game" aria-hidden="true"></canvas>
+
+  <div id="tags" aria-hidden="true">
+    <div class="tag you" id="tagYou">أنت</div>
+    <div class="tag stone" id="tagStone">الصخرة</div>
+  </div>
+
+  <header id="hud">
+    <div class="hud-group">
+      <div class="pill" id="levelPill"><span class="pill-k" data-i18n="level">المستوى</span><b id="levelNum">1</b></div>
+      <div class="pill" id="missionPill"><b id="missionCount">0/2</b><span class="pill-k" data-i18n="tasks">مهام</span></div>
+    </div>
+    <div class="score" id="scoreBox"><span class="score-ico">◆</span><b id="scoreNum">0</b></div>
+    <div class="hud-group right">
+      <button id="soundBtn" class="icon-btn" type="button" aria-label="sound">🔊</button>
+      <button id="langBtn" class="icon-btn lang" type="button" aria-label="language">EN</button>
+      <button id="pauseBtn" class="icon-btn" type="button" aria-label="pause">❚❚</button>
+    </div>
+  </header>
+
+  <div id="mapWrap">
+    <div id="map"><div class="map-rail"></div><div id="mapTicks"></div><div class="map-marker rival" id="mapRival"></div><div class="map-marker player" id="mapPlayer"></div></div>
+    <div id="gapLabel">—</div>
+  </div>
+
+  <div id="bottom">
+    <button id="runPad" type="button">
+      <span class="run-label" data-i18n="holdToRun">اضغط مع الاستمرار للجري</span>
+      <span class="run-keys" data-i18n="spaceHint">أو مفتاح المسافة</span>
+    </button>
+  </div>
+
+  <section id="missionPanel" aria-live="polite">
+    <div class="mission-top">
+      <div class="mission-badge" id="missionBadge"></div>
+      <div class="mission-text">
+        <div class="mission-name" id="missionName">مزرعة الجزر</div>
+        <div class="mission-hint" id="missionHint">أوقف المؤشر داخل المنطقة الخضراء</div>
+      </div>
+      <div class="mission-meta"><div class="points" id="missionPoints">+100</div><div class="eta" id="missionEta">—</div></div>
+    </div>
+    <div class="timing" id="timing">
+      <div class="timing-bar"><div class="timing-zone" id="timingZone"></div><div class="timing-center" id="timingCenter"></div><div class="timing-marker" id="timingMarker"></div></div>
+    </div>
+    <button id="missionBtn" type="button" data-i18n="stop">أوقف</button>
+  </section>
+
+  <div id="countdown" aria-hidden="true"><div id="countdownNum">3</div></div>
+  <div id="word" aria-hidden="true"></div>
+
+  <section id="startScreen" class="overlay show">
+    <div class="card start-card">
+      <div class="logo">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 48 48">
+          <ellipse cx="17" cy="13" rx="5" ry="10" transform="rotate(-12 17 13)" fill="#7cf7e8" stroke="#eafffb" stroke-width="2"/>
+          <ellipse cx="31" cy="13" rx="5" ry="10" transform="rotate(12 31 13)" fill="#7cf7e8" stroke="#eafffb" stroke-width="2"/>
+          <ellipse cx="17" cy="13" rx="2" ry="6" transform="rotate(-12 17 13)" fill="#d9fffa"/>
+          <ellipse cx="31" cy="13" rx="2" ry="6" transform="rotate(12 31 13)" fill="#d9fffa"/>
+          <rect x="13" y="21" width="22" height="21" rx="10" fill="#39e6d0" stroke="#eafffb" stroke-width="2"/>
+          <rect x="19" y="34" width="10" height="1.2" rx=".6" fill="#0b3b36" opacity=".55"/>
+          <rect x="20" y="35" width="4" height="7" rx="1.5" fill="#fff"/>
+          <rect x="24.5" y="35" width="4" height="7" rx="1.5" fill="#fff"/>
+        </svg></span>
+        <span class="vs">VS</span>
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 48 48">
+          <path d="M6 30c0-10 8-18 18-18s18 8 18 18z" fill="#f5a524" stroke="#ffe1a3" stroke-width="2"/>
+          <rect x="5" y="28" width="38" height="7" rx="3.5" fill="#b06a12" stroke="#ffe1a3" stroke-width="1.5"/>
+          <path d="M24 13v20M13 20l22 14M35 20 13 34" stroke="#8a4e0a" stroke-width="1.4" opacity=".65"/>
+          <circle cx="24" cy="24" r="5" fill="none" stroke="#8a4e0a" stroke-width="1.4" opacity=".75"/>
+          <rect x="8" y="34" width="6" height="4" rx="2" fill="#b06a12"/>
+          <rect x="34" y="34" width="6" height="4" rx="2" fill="#b06a12"/>
+        </svg></span>
+      </div>
+      <h1 data-i18n="title">الشرارة والصخرة</h1>
+      <p class="sub" data-i18n="subtitle">سباق المهام في وادي المسار</p>
+      <div class="how">
+        <div class="how-row"><span class="how-num">1</span><div><b data-i18n="how1t">اجرِ</b><span data-i18n="how1">اضغط مع الاستمرار. الشرارة أسرع بكثير من الصخرة.</span></div></div>
+        <div class="how-row"><span class="how-num">2</span><div><b data-i18n="how2t">أنجز المهمة</b><span data-i18n="how2">عند كل بوابة توقف وأوقف المؤشر داخل المنطقة الخضراء.</span></div></div>
+        <div class="how-row"><span class="how-num">3</span><div><b data-i18n="how3t">اسبق الصخرة</b><span data-i18n="how3">أنجز كل المهام قبل أن تصل الصخرة لخط النهاية.</span></div></div>
+      </div>
+      <p class="perfect-line" data-i18n="perfectHint">قلب المنطقة الخضراء = إصابة مثالية: نقاط أكثر، والصخرة تتباطأ.</p>
+      <div class="best" id="bestLine">—</div>
+      <button id="startBtn" class="btn primary" type="button" data-i18n="start">ابدأ السباق</button>
+      <button id="continueBtn" class="btn secondary hidden" type="button">متابعة</button>
+      <div class="credits" data-i18n="symbolic">لعبة رمزية بالكامل — بدون كائنات حية.</div>
+    </div>
+  </section>
+
+  <section id="introScreen" class="overlay">
+    <div class="card intro-card">
+      <div class="kicker" data-i18n="level">المستوى</div>
+      <div class="intro-num" id="introNum">1</div>
+      <div class="goal" id="introGoal">أنجز مهمتين قبل خط النهاية</div>
+      <div class="mini-row" id="introMissions"></div>
+      <div class="speed-row"><span data-i18n="stoneSpeed">سرعة الصخرة</span><div class="dots" id="speedDots"></div></div>
+    </div>
+  </section>
+
+  <section id="resultScreen" class="overlay">
+    <div class="card result-card" id="resultCard">
+      <div class="result-ico" id="resultIco">★</div>
+      <h2 id="resultTitle">—</h2>
+      <p class="sub" id="resultSub">—</p>
+      <div class="stats">
+        <div class="stat"><b id="rMissions">0/0</b><span data-i18n="tasks">مهام</span></div>
+        <div class="stat"><b id="rPerfect">0</b><span data-i18n="perfects">مثالية</span></div>
+        <div class="stat"><b id="rScore">0</b><span data-i18n="levelScore">نقاط المستوى</span></div>
+      </div>
+      <div class="total-line"><span data-i18n="total">المجموع</span><b id="rTotal">0</b></div>
+      <div class="tip-line" id="resultTip"></div>
+      <button id="nextBtn" class="btn primary" type="button" data-i18n="next">التالي</button>
+      <button id="retryBtn" class="btn secondary" type="button" data-i18n="retry">إعادة</button>
+      <button id="menuBtn" class="btn ghost" type="button" data-i18n="menu">القائمة</button>
+    </div>
+  </section>
+
+  <section id="pauseScreen" class="overlay">
+    <div class="card pause-card">
+      <h2 data-i18n="paused">متوقف</h2>
+      <button id="resumeBtn" class="btn primary" type="button" data-i18n="resume">متابعة</button>
+      <button id="restartBtn" class="btn secondary" type="button" data-i18n="restart">إعادة المستوى</button>
+      <button id="quitBtn" class="btn ghost" type="button" data-i18n="menu">القائمة</button>
+    </div>
+  </section>
+</div>
+<script>
+(function(){
+'use strict';
+
+/* ---------- tiny helpers ---------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+const mod = (n, m) => ((n % m) + m) % m;
+const TAU = Math.PI * 2;
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hexA(hex, a){
+  let h = hex.replace('#', '');
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  const n = parseInt(h, 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function roundRect(c, x, y, w, h, r){
+  r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+/* ---------- language ---------- */
+const STR = {
+  ar: {
+    title: 'الأرنب والسلحفاة', subtitle: 'سباق المهام في وادي المسار',
+    holdToRun: 'اضغط مع الاستمرار للجري', spaceHint: 'أو مفتاح المسافة',
+    how1t: 'اجرِ', how1: 'اضغط مع الاستمرار. الأرنب أسرع بكثير من السلحفاة.',
+    how2t: 'أنجز المهمة', how2: 'عند كل بوابة توقف، وأوقف المؤشر داخل المنطقة الخضراء.',
+    how3t: 'اسبق السلحفاة', how3: 'أنجز كل المهام قبل أن تصل السلحفاة لخط النهاية.',
+    perfectHint: 'قلب المنطقة الخضراء = إصابة مثالية: نقاط أكثر، والسلحفاة تتباطأ.',
+    symbolic: 'أرنب رمزي (ودان وسنان) وسلحفاة بلا وجه — مش كائنات كاملة.',
+    start: 'ابدأ السباق', continueFrom: 'متابعة من المستوى {n}',
+    best: 'أفضل نتيجة', level: 'المستوى', tasks: 'مهام', score: 'نقاط',
+    goalOne: 'أنجز مهمة واحدة قبل خط النهاية', goalMany: 'أنجز {n} مهام قبل خط النهاية',
+    stoneSpeed: 'سرعة السلحفاة', ready: 'استعد…', go: 'انطلق!',
+    stop: 'أوقف', perfect: 'مثالية!', done: 'تمت المهمة', miss: 'بعيد! حاول تاني',
+    hintTiming: 'أوقف المؤشر داخل المنطقة الخضراء',
+    won: 'أنجزت المستوى {n}!', wonSub: 'كل المهام تمت قبل خط النهاية.',
+    cleared: 'أنجزت!',
+    lost: 'وصلت متأخر', lostSub: 'السلحفاة وصلت خط النهاية الأول. أسرع في المهام.',
+    lostNoTasks: 'وصلت خط النهاية بدون كل المهام.',
+    finalTitle: 'خلصت وادي المسار!', finalSub: 'الأرنب أنجز كل المهام. السلحفاة ما زالت في الطريق.',
+    next: 'التالي', retry: 'إعادة', playAgain: 'العب من الأول', menu: 'القائمة',
+    levelScore: 'نقاط المستوى', total: 'المجموع', perfects: 'مثالية',
+    clearBonus: 'مكافأة الإتمام', speedBonus: 'مكافأة السرعة',
+    paused: 'متوقف', resume: 'متابعة', restart: 'إعادة المستوى',
+    tip: 'نصيحة: الإصابة المثالية تبطّئ السلحفاة، وتفرق معاك في المستويات الأخيرة.',
+    ahead: 'متقدم {n}م', behind: 'متأخر {n}م', even: 'متساوي',
+    stoneIn: 'السلحفاة بعد {n}ث', you: 'أنت', stone: 'السلحفاة',
+    farm: 'مزرعة الجزر', rest: 'بيت الراحة', river: 'النهر', barrier: 'الحاجز'
+  },
+  en: {
+    title: 'Hare & Tortoise', subtitle: 'The task race through Wadi Trail',
+    holdToRun: 'Hold to run', spaceHint: 'or press Space',
+    how1t: 'Run', how1: 'Press and hold. Hare is much faster than Tortoise.',
+    how2t: 'Do the task', how2: 'At every gate, stop the marker inside the green zone.',
+    how3t: 'Beat Tortoise', how3: 'Finish every task before Tortoise reaches the finish line.',
+    perfectHint: 'The heart of the green zone is a Perfect: more points, and Tortoise slows down.',
+    symbolic: 'A symbolic hare (ears and teeth) and a faceless tortoise — not full creatures.',
+    start: 'Start race', continueFrom: 'Continue from level {n}',
+    best: 'Best score', level: 'Level', tasks: 'tasks', score: 'score',
+    goalOne: 'Finish 1 task before the finish line', goalMany: 'Finish {n} tasks before the finish line',
+    stoneSpeed: 'Tortoise speed', ready: 'Get ready…', go: 'GO!',
+    stop: 'Stop', perfect: 'Perfect!', done: 'Task done', miss: 'Missed! Try again',
+    hintTiming: 'Stop the marker inside the green zone',
+    won: 'Level {n} cleared!', wonSub: 'Every task was done before the finish.',
+    cleared: 'Cleared!',
+    lost: 'Too late', lostSub: 'Tortoise reached the finish first. Be quicker on the tasks.',
+    lostNoTasks: 'You reached the finish without every task.',
+    finalTitle: 'Wadi Trail cleared!', finalSub: 'Hare finished every task. Tortoise is still on the road.',
+    next: 'Next', retry: 'Retry', playAgain: 'Play again', menu: 'Menu',
+    levelScore: 'Level score', total: 'Total', perfects: 'Perfect',
+    clearBonus: 'Clear bonus', speedBonus: 'Speed bonus',
+    paused: 'Paused', resume: 'Resume', restart: 'Restart level',
+    tip: 'Tip: a Perfect hit slows Tortoise down, and it matters in the last levels.',
+    ahead: '{n}m ahead', behind: '{n}m behind', even: 'Even',
+    stoneIn: 'Tortoise in {n}s', you: 'You', stone: 'Tortoise',
+    farm: 'Carrot farm', rest: 'Rest house', river: 'River', barrier: 'Barrier'
+  }
+};
+let lang = 'ar';
+function t(k, vars){
+  let s = (STR[lang] && STR[lang][k]) || STR.en[k] || k;
+  if (vars) for (const p in vars) s = s.split('{' + p + '}').join(vars[p]);
+  return s;
+}
+
+/* ---------- storage ---------- */
+const Store = {
+  get(k, d){
+    try { const v = localStorage.getItem('sparkstone.' + k); return v == null ? d : JSON.parse(v); }
+    catch (e) { return d; }
+  },
+  set(k, v){
+    try { localStorage.setItem('sparkstone.' + k, JSON.stringify(v)); } catch (e) {}
+  }
+};
+
+/* ---------- sound (generated, no music) ---------- */
+const Sound = (function(){
+  let ac = null, master = null, muted = false;
+  function ensure(){
+    if (ac) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      ac = new AC();
+      master = ac.createGain();
+      master.gain.value = muted ? 0 : 0.7;
+      master.connect(ac.destination);
+    } catch (e) { ac = null; }
+  }
+  function tone(freq, dur, type, vol, slide, delay){
+    if (!ac || muted) return;
+    const t0 = ac.currentTime + (delay || 0);
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, slide), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+  function noise(dur, vol){
+    if (!ac || muted) return;
+    const n = Math.floor(ac.sampleRate * dur);
+    const buf = ac.createBuffer(1, n, ac.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = ac.createBufferSource(); src.buffer = buf;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.8;
+    const g = ac.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start();
+  }
+  return {
+    unlock(){ ensure(); if (ac && ac.state === 'suspended') ac.resume(); },
+    setMuted(m){ muted = m; if (master) master.gain.value = m ? 0 : 0.7; },
+    tap(){ tone(540, 0.055, 'triangle', 0.16); },
+    count(){ tone(430, 0.09, 'sine', 0.24); },
+    go(){ tone(880, 0.14, 'sine', 0.3); tone(1320, 0.2, 'sine', 0.16, null, 0.06); },
+    good(){ tone(660, 0.1, 'sine', 0.26); tone(880, 0.13, 'sine', 0.22, null, 0.07); },
+    perfect(){ [880, 1100, 1320, 1760].forEach((f, i) => tone(f, 0.15, 'sine', 0.22, null, i * 0.055)); },
+    fail(){ tone(190, 0.12, 'triangle', 0.26, 120); noise(0.05, 0.1); },
+    gate(){ noise(0.09, 0.12); tone(320, 0.08, 'square', 0.07); },
+    win(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.28, 'sine', 0.2, null, i * 0.11)); },
+    lose(){ tone(300, 0.3, 'triangle', 0.24, 140); }
+  };
+})();
+
+/* ---------- elements ---------- */
+const app = $('#app');
+const canvas = $('#game');
+const ctx = canvas.getContext('2d', { alpha: false });
+const el = {
+  tags: $('#tags'), tagYou: $('#tagYou'), tagStone: $('#tagStone'),
+  levelNum: $('#levelNum'), missionCount: $('#missionCount'), scoreNum: $('#scoreNum'),
+  mapTicks: $('#mapTicks'), mapPlayer: $('#mapPlayer'), mapRival: $('#mapRival'), gapLabel: $('#gapLabel'),
+  runPad: $('#runPad'), bottom: $('#bottom'),
+  missionPanel: $('#missionPanel'), missionBadge: $('#missionBadge'), missionName: $('#missionName'),
+  missionHint: $('#missionHint'), missionPoints: $('#missionPoints'), missionEta: $('#missionEta'),
+  timing: $('#timing'), timingBar: $('.timing-bar'), timingZone: $('#timingZone'),
+  timingCenter: $('#timingCenter'), timingMarker: $('#timingMarker'), missionBtn: $('#missionBtn'),
+  countdown: $('#countdown'), countdownNum: $('#countdownNum'), word: $('#word'),
+  startScreen: $('#startScreen'), introScreen: $('#introScreen'), resultScreen: $('#resultScreen'), pauseScreen: $('#pauseScreen'),
+  startBtn: $('#startBtn'), continueBtn: $('#continueBtn'), bestLine: $('#bestLine'),
+  introNum: $('#introNum'), introGoal: $('#introGoal'), introMissions: $('#introMissions'), speedDots: $('#speedDots'),
+  resultCard: $('#resultCard'), resultIco: $('#resultIco'), resultTitle: $('#resultTitle'), resultSub: $('#resultSub'),
+  rMissions: $('#rMissions'), rPerfect: $('#rPerfect'), rScore: $('#rScore'), rTotal: $('#rTotal'),
+  resultTip: $('#resultTip'), nextBtn: $('#nextBtn'), retryBtn: $('#retryBtn'), menuBtn: $('#menuBtn'),
+  resumeBtn: $('#resumeBtn'), restartBtn: $('#restartBtn'), quitBtn: $('#quitBtn'),
+  soundBtn: $('#soundBtn'), langBtn: $('#langBtn'), pauseBtn: $('#pauseBtn')
+};
+
+/* ---------- level data ---------- */
+const WORLD_L = 1000;
+const PLAYER_SPEED = 520;
+const ANCHOR = 0.32;
+
+const THEMES = [
+  { bg1:'#070d1f', bg2:'#0e1c3a', glow:'#1b3a6b', scenery:'#16294f', accent:'#39e6d0' },
+  { bg1:'#0c0818', bg2:'#26122a', glow:'#4a2240', scenery:'#3a1f42', accent:'#ffb347' },
+  { bg1:'#04121a', bg2:'#0a2b2c', glow:'#0e4a44', scenery:'#124a44', accent:'#4ce0a0' },
+  { bg1:'#0b071c', bg2:'#211043', glow:'#3a1d6e', scenery:'#2c1a5a', accent:'#b388ff' },
+  { bg1:'#140710', bg2:'#2c0c1a', glow:'#5a1830', scenery:'#421426', accent:'#ff6b81' }
+];
+
+const LEVELS = [
+  { rt:11.0, zone:0.34, sweep:1.80, types:['farm','rest'],                         theme:0 },
+  { rt:10.6, zone:0.32, sweep:1.75, types:['farm','barrier'],                      theme:0 },
+  { rt:10.3, zone:0.30, sweep:1.70, types:['farm','rest','river'],                 theme:1 },
+  { rt:10.0, zone:0.28, sweep:1.65, types:['farm','river','barrier'],              theme:1 },
+  { rt:9.8,  zone:0.26, sweep:1.60, types:['rest','river','barrier'],              theme:2 },
+  { rt:9.6,  zone:0.24, sweep:1.55, types:['farm','rest','river','barrier'],       theme:2 },
+  { rt:9.4,  zone:0.22, sweep:1.50, types:['barrier','farm','river','rest'],       theme:3 },
+  { rt:9.2,  zone:0.21, sweep:1.45, types:['river','barrier','farm','rest'],       theme:3 },
+  { rt:9.0,  zone:0.19, sweep:1.40, types:['rest','river','farm','barrier'],       theme:4 },
+  { rt:8.8,  zone:0.18, sweep:1.35, types:['river','farm','barrier','rest'],       theme:4 }
+];
+
+const MCOLOR = { farm:'#ff9f43', rest:'#6ea8ff', river:'#39e6d0', barrier:'#ff5d6c' };
+
+const ICON_SVG = {
+  farm: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 6.2 10.4h11.6L12 21Z" fill="#ff9f43"/><path d="M12 10.4V5.6M12 6.4 8.6 3.2M12 6.4l3.4-3.2" fill="none" stroke="#3ddc84" stroke-width="2" stroke-linecap="round"/></svg>',
+  rest: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 3.5l8.5 8v9h-17v-9Z" fill="#6ea8ff"/><rect x="10" y="14" width="4" height="6" rx="1" fill="#0b1328"/></svg>',
+  river: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c2.2-2 4.4-2 6.6 0s4.4 2 6.6 0 3-1.6 4.8-.6M3 13c2.2-2 4.4-2 6.6 0s4.4 2 6.6 0 3-1.6 4.8-.6M3 18c2.2-2 4.4-2 6.6 0s4.4 2 6.6 0 3-1.6 4.8-.6" fill="none" stroke="#39e6d0" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  barrier: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2" fill="#ff5d6c"/><path d="M6.5 17 17 7M10.5 17 21 7" stroke="#fff" stroke-width="2.2"/></svg>'
+};
+function iconSVG(type){ return ICON_SVG[type] || ICON_SVG.farm; }
+
+/* ---------- runtime state ---------- */
+const view = { w:0, h:0, dpr:1, scale:1, trackCY:0, bandH:0 };
+let theme = THEMES[0];
+
+let state = 'menu';
+let levelIndex = 0;
+let gates = [];
+let nextGate = 0;
+let missionsDone = 0;
+let perfects = 0;
+let levelScore = 0;
+let baseScore = 0;
+let best = 0;
+let maxLevel = 1;
+let soundOn = true;
+
+const player = { x:0, trail:[] };
+const rival = { x:0, speed:100, trail:[] };
+
+let running = false;
+let activePointer = null;
+let mission = null;
+let introT = 0;
+let countdownT = 0;
+let lastCount = -1;
+let goT = 0;
+let resultT = 0;
+let resultShown = false;
+let resultData = null;
+let pausedFrom = null;
+let shakeT = 0;
+let elapsed = 0;
+let lastTime = 0;
+let gapTimer = 0;
+let timingW = 0;
+let fps = 0, frames = 0, fpsT = 0;
+
+let particles = [];
+let floaters = [];
+let tickEls = [];
+
+const stars = (function(){
+  const r = mulberry32(99);
+  return Array.from({ length: 74 }, function(){
+    return { x:r(), y:r() * 0.72, r:0.6 + r() * 1.6, p:r() * TAU, s:0.6 + r() * 1.6 };
+  });
+})();
+const shapes = (function(){
+  const r = mulberry32(7);
+  return Array.from({ length: 18 }, function(){
+    return { x:r(), y:0.1 + r() * 0.8, s:9 + r() * 34, t:Math.floor(r() * 3), a:0.045 + r() * 0.085, p:r() * TAU };
+  });
+})();
+const dust = (function(){
+  const r = mulberry32(123);
+  return Array.from({ length: 38 }, function(){
+    return { x:r(), y:r(), v:0.35 + r() * 0.8 };
+  });
+})();
+
+/* ---------- view ---------- */
+function resize(){
+  const w = app.clientWidth || window.innerWidth;
+  const h = app.clientHeight || window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  view.w = w; view.h = h; view.dpr = dpr;
+  canvas.width = Math.max(1, Math.round(w * dpr));
+  canvas.height = Math.max(1, Math.round(h * dpr));
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const portrait = h >= w;
+  view.scale = clamp(w / 340, 1.0, 3.4);
+  view.trackCY = h * (portrait ? 0.46 : 0.43);
+  view.bandH = clamp(h * (portrait ? 0.135 : 0.22), 84, 132);
+  if (mission) measureTiming();
+  updateTags();
+}
+
+function camX(){ return player.x - (view.w * ANCHOR) / view.scale; }
+function sxOf(wx){ return (wx - camX()) * view.scale; }
+
+/* ---------- level setup ---------- */
+function buildLevel(idx){
+  levelIndex = clamp(idx, 0, LEVELS.length - 1);
+  const L = LEVELS[levelIndex];
+  theme = THEMES[L.theme];
+  const n = L.types.length;
+  gates = [];
+  for (let i = 0; i < n; i++){
+    const rnd = mulberry32(levelIndex * 9173 + i * 613 + 41);
+    const base = WORLD_L * (i + 1) / (n + 1);
+    const jitter = (rnd() - 0.5) * WORLD_L * 0.06;
+    gates.push({ x: clamp(base + jitter, 70, WORLD_L - 90), type:L.types[i], done:false });
+  }
+  gates.sort(function(a, b){ return a.x - b.x; });
+  gates.forEach(function(g, i){ g.i = i; });
+  nextGate = 0; missionsDone = 0; perfects = 0; levelScore = 0;
+  player.x = 0; player.trail = [];
+  rival.x = 0; rival.trail = [];
+  rival.speed = WORLD_L / L.rt;
+  mission = null; particles = []; floaters = []; shakeT = 0;
+  buildMapTicks();
+  updateHUD();
+  refreshTexts();
+}
+
+function buildMapTicks(){
+  el.mapTicks.innerHTML = '';
+  tickEls = gates.map(function(g){
+    const d = document.createElement('div');
+    d.className = 'map-tick';
+    d.style.left = (g.x / WORLD_L * 100) + '%';
+    el.mapTicks.appendChild(d);
+    return d;
+  });
+}
+
+function updateHUD(){
+  el.levelNum.textContent = levelIndex + 1;
+  el.missionCount.textContent = missionsDone + '/' + gates.length;
+  el.scoreNum.textContent = (baseScore + ((state === 'won' || state === 'lost') ? 0 : levelScore)).toLocaleString('en-US');
+  tickEls.forEach(function(d, i){ d.classList.toggle('done', !!(gates[i] && gates[i].done)); });
+  updateGap();
+  updateMap();
+  updateTags();
+}
+
+function updateGap(){
+  const gap = (player.x - rival.x) / 10;
+  const g = Math.round(Math.abs(gap));
+  el.gapLabel.textContent = g < 1 ? t('even') : (gap > 0 ? t('ahead', { n:g }) : t('behind', { n:g }));
+  el.gapLabel.classList.toggle('ahead', gap >= 1);
+  el.gapLabel.classList.toggle('behind', gap <= -1);
+}
+
+function updateMap(){
+  el.mapPlayer.style.left = clamp(player.x / WORLD_L * 100, 0, 100) + '%';
+  el.mapRival.style.left = clamp(rival.x / WORLD_L * 100, 0, 100) + '%';
+}
+
+function updateTags(){
+  const show = state !== 'menu';
+  el.tagYou.style.display = show ? 'block' : 'none';
+  el.tagStone.style.display = show ? 'block' : 'none';
+  if (!show) return;
+  const py = view.trackCY + view.bandH * 0.21;
+  const sy = view.trackCY - view.bandH * 0.21;
+  const px = sxOf(player.x), sx = sxOf(rival.x);
+  el.tagYou.style.transform = 'translate(' + (px + 24) + 'px,' + py + 'px) translate(0,-50%)';
+  el.tagStone.style.transform = 'translate(' + sx + 'px,' + (sy - 24) + 'px) translate(-50%,-100%)';
+  el.tagYou.style.opacity = (px > 38 && px < view.w - 38) ? '1' : '0';
+  el.tagStone.style.opacity = (sx > 38 && sx < view.w - 38) ? '1' : '0';
+}
+
+/* ---------- flow ---------- */
+function showOverlay(node){ node.classList.add('show'); }
+function hideOverlay(node){ node.classList.remove('show'); }
+function hideOverlays(){ [el.startScreen, el.introScreen, el.resultScreen, el.pauseScreen].forEach(hideOverlay); }
+
+function showMenu(){
+  state = 'menu'; running = false; mission = null; activePointer = null;
+  hideMissionPanel(); hideOverlays();
+  app.classList.add('menu'); app.classList.remove('inMission');
+  baseScore = 0;
+  buildLevel(0);
+  updateMenu();
+  showOverlay(el.startScreen);
+  updateTags();
+}
+
+function startLevel(idx){
+  hideOverlays();
+  hideMissionPanel();
+  app.classList.remove('menu');
+  buildLevel(idx);
+  state = 'intro'; introT = 0;
+  fillIntro();
+  showOverlay(el.introScreen);
+  running = false;
+  activePointer = null;
+  updateTags();
+}
+
+function fillIntro(){
+  const L = LEVELS[levelIndex];
+  el.introNum.textContent = levelIndex + 1;
+  el.introGoal.textContent = L.types.length === 1 ? t('goalOne') : t('goalMany', { n:L.types.length });
+  el.introMissions.innerHTML = L.types.map(function(ty){
+    return '<span class="mini" title="' + t(ty) + '">' + iconSVG(ty) + '</span>';
+  }).join('');
+  const dots = Math.ceil((levelIndex + 1) / 2);
+  el.speedDots.innerHTML = Array.from({ length: 5 }, function(_, i){
+    return '<i class="' + (i < dots ? 'on' : '') + '"></i>';
+  }).join('');
+}
+
+function beginCountdown(){
+  if (state !== 'intro') return;
+  hideOverlays();
+  state = 'countdown'; countdownT = 2.1; lastCount = -1; goT = 0;
+  el.countdown.classList.add('show');
+  updateTags();
+}
+
+function startRace(){
+  state = 'racing'; countdownT = 0; goT = 0.62;
+  el.countdownNum.textContent = t('go');
+  popCount();
+  Sound.go();
+  updateTags();
+}
+
+function popCount(){
+  el.countdownNum.classList.remove('pop');
+  void el.countdownNum.offsetWidth;
+  el.countdownNum.classList.add('pop');
+}
+
+function measureTiming(){
+  timingW = el.timingBar.clientWidth || 0;
+  if (mission) updateMissionMarker();
+}
+
+function openMission(g){
+  state = 'mission'; running = false; activePointer = null;
+  el.runPad.classList.remove('on');
+  const L = LEVELS[levelIndex];
+  const w = L.zone;
+  const rnd = mulberry32(levelIndex * 3571 + g.i * 997 + 11);
+  const center = 0.18 + rnd() * 0.64;
+  const g0 = clamp(center - w / 2, 0.08, 0.92 - w);
+  const g1 = g0 + w;
+  mission = {
+    gate:g, type:g.type, g0:g0, g1:g1, p:0, dir:1, rate:1 / L.sweep,
+    phase:'ready', readyT:0.42, attempts:0, perfect:false, hintT:0
+  };
+  app.classList.add('inMission');
+  showMissionPanel();
+  Sound.gate();
+  updateHUD();
+}
+
+function showMissionPanel(){
+  const m = mission; if (!m) return;
+  el.missionBadge.innerHTML = iconSVG(m.type);
+  el.missionName.textContent = t(m.type);
+  el.missionHint.textContent = t('ready');
+  el.missionPoints.textContent = '+100';
+  el.timingZone.style.left = (m.g0 * 100) + '%';
+  el.timingZone.style.width = ((m.g1 - m.g0) * 100) + '%';
+  const c = (m.g0 + m.g1) / 2, cw = (m.g1 - m.g0) * 0.4;
+  el.timingCenter.style.left = ((c - cw / 2) * 100) + '%';
+  el.timingCenter.style.width = (cw * 100) + '%';
+  el.timingMarker.style.transform = 'translate(-50%,-50%) translateX(0px)';
+  el.missionEta.textContent = '';
+  el.missionEta.classList.remove('danger');
+  el.missionPanel.classList.add('open');
+  measureTiming();
+  setTimeout(measureTiming, 80);
+}
+
+function hideMissionPanel(){
+  el.missionPanel.classList.remove('open');
+  app.classList.remove('inMission');
+  el.runPad.classList.remove('on');
+}
+
+function updateMissionMarker(){
+  if (!mission) return;
+  const px = mission.p * timingW;
+  el.timingMarker.style.transform = 'translate(-50%,-50%) translateX(' + px + 'px)';
+}
+
+function attemptMission(){
+  if (state !== 'mission' || !mission) return;
+  if (mission.phase !== 'sweep'){ el.missionHint.textContent = t('ready'); return; }
+  const p = mission.p, g0 = mission.g0, g1 = mission.g1;
+  if (p >= g0 && p <= g1){
+    mission.perfect = Math.abs(p - (g0 + g1) / 2) <= (g1 - g0) * 0.2;
+    successMission();
+  } else {
+    failMission();
+  }
+}
+
+function failMission(){
+  if (!mission) return;
+  Sound.fail();
+  shakeT = 0.16;
+  mission.attempts++;
+  mission.hintT = 0.9;
+  el.missionHint.textContent = t('miss');
+  el.missionPanel.classList.add('miss');
+  setTimeout(function(){ el.missionPanel.classList.remove('miss'); }, 280);
+}
+
+function successMission(){
+  const m = mission; if (!m) return;
+  const gate = m.gate, perfect = m.perfect;
+  gate.done = true;
+  missionsDone++;
+  const pts = 100 + (perfect ? 50 : 0);
+  levelScore += pts;
+  if (perfect){ perfects++; rival.x = Math.max(0, rival.x - rival.speed * 0.35); }
+  const sx = sxOf(gate.x), sy = view.trackCY + view.bandH * 0.21;
+  burst(sx, sy, perfect ? '#ffd166' : '#39e6d0', perfect ? 28 : 16);
+  addFloater(sx, sy - 34, '+' + pts, perfect ? '#ffd166' : '#7cf7e8');
+  showWord(perfect ? t('perfect') : t('done'), perfect ? '#ffd166' : '#7cf7e8');
+  if (perfect) Sound.perfect(); else Sound.good();
+  hideMissionPanel();
+  mission = null;
+  nextGate++;
+  state = 'racing';
+  updateHUD();
+  pulseRun();
+  activePointer = null;
+  running = false;
+}
+
+function pulseRun(){
+  el.runPad.classList.remove('pulse');
+  void el.runPad.offsetWidth;
+  el.runPad.classList.add('pulse');
+  setTimeout(function(){ el.runPad.classList.remove('pulse'); }, 1100);
+}
+
+function winLevel(){
+  if (state !== 'racing') return;
+  state = 'won'; running = false;
+  el.runPad.classList.remove('on');
+  const clear = 250;
+  const speed = Math.max(0, Math.round((1 - rival.x / WORLD_L) * 300));
+  levelScore += clear + speed;
+  baseScore += levelScore;
+  if (baseScore > best){ best = baseScore; Store.set('best', best); }
+  maxLevel = Math.min(LEVELS.length, Math.max(maxLevel, levelIndex + 2));
+  Store.set('maxLevel', maxLevel);
+  Sound.win();
+  burst(sxOf(WORLD_L), view.trackCY, '#ffd166', 44);
+  showWord(t('cleared'), '#ffd166');
+  resultData = { win:true, clear:clear, speed:speed };
+  resultT = 0.8; resultShown = false;
+  updateHUD();
+}
+
+function loseLevel(){
+  if (state !== 'racing' && state !== 'mission') return;
+  state = 'lost'; running = false;
+  el.runPad.classList.remove('on');
+  hideMissionPanel();
+  mission = null;
+  Sound.lose();
+  resultData = { win:false, clear:0, speed:0 };
+  resultT = 0.65; resultShown = false;
+  updateHUD();
+}
+
+function showResult(){
+  if (!resultData) return;
+  resultShown = true;
+  fillResult();
+  showOverlay(el.resultScreen);
+  updateTags();
+}
+
+function fillResult(){
+  if (!resultData) return;
+  const win = resultData.win;
+  const final = win && levelIndex >= LEVELS.length - 1;
+  el.resultCard.classList.toggle('lose', !win);
+  el.resultIco.textContent = win ? '★' : '↺';
+  el.resultTitle.textContent = win ? (final ? t('finalTitle') : t('won', { n:levelIndex + 1 })) : t('lost');
+  el.resultSub.textContent = win ? (final ? t('finalSub') : t('wonSub')) : t('lostSub');
+  el.rMissions.textContent = missionsDone + '/' + gates.length;
+  el.rPerfect.textContent = perfects;
+  el.rScore.textContent = levelScore.toLocaleString('en-US');
+  el.rTotal.textContent = baseScore.toLocaleString('en-US');
+  el.resultTip.textContent = win
+    ? t('clearBonus') + ' +' + resultData.clear + ' · ' + t('speedBonus') + ' +' + resultData.speed
+    : t('tip');
+  el.nextBtn.style.display = win ? '' : 'none';
+  el.nextBtn.textContent = final ? t('playAgain') : t('next');
+  el.retryBtn.textContent = t('retry');
+  el.menuBtn.textContent = t('menu');
+  el.retryBtn.classList.toggle('primary', !win);
+  el.retryBtn.classList.toggle('secondary', win);
+}
+
+function onNext(){
+  if (state !== 'won') return;
+  hideOverlay(el.resultScreen);
+  if (levelIndex >= LEVELS.length - 1){ baseScore = 0; startLevel(0); }
+  else startLevel(levelIndex + 1);
+}
+
+function onRetry(){
+  hideOverlay(el.resultScreen);
+  startLevel(levelIndex);
+}
+
+function togglePause(){
+  if (state === 'paused'){ resumeGame(); return; }
+  if (state === 'racing' || state === 'mission' || state === 'countdown' || state === 'intro'){
+    pausedFrom = state; state = 'paused'; running = false;
+    el.runPad.classList.remove('on');
+    showOverlay(el.pauseScreen);
+  }
+}
+
+function resumeGame(){
+  if (state !== 'paused') return;
+  state = pausedFrom || 'racing'; pausedFrom = null;
+  hideOverlay(el.pauseScreen);
+  lastTime = 0;
+  updateTags();
+}
+
+function setRunning(v){
+  if (v){ if (state === 'racing' || state === 'countdown') running = true; }
+  else running = false;
+  el.runPad.classList.toggle('on', running);
+}
+
+function showWord(text, color){
+  el.word.textContent = text;
+  el.word.style.color = color || '#fff';
+  el.word.classList.remove('show');
+  void el.word.offsetWidth;
+  el.word.classList.add('show');
+}
+
+function burst(x, y, color, n){
+  for (let i = 0; i < n; i++){
+    const a = Math.random() * TAU, sp = 80 + Math.random() * 260;
+    const lf = 0.7 + Math.random() * 0.5;
+    particles.push({
+      x:x, y:y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 60,
+      life:lf, max:lf, size:2 + Math.random() * 4, color:color,
+      shape:Math.random() < 0.5 ? 'rect' : 'circle', rot:Math.random() * TAU,
+      vr:(Math.random() - 0.5) * 10
+    });
+  }
+  if (particles.length > 280) particles = particles.slice(-280);
+}
+
+function addFloater(x, y, text, color){
+  floaters.push({ x:x, y:y, text:text, color:color, life:0.95, max:0.95 });
+}
+
+function updateMenu(){
+  el.bestLine.textContent = t('best') + ': ' + best.toLocaleString('en-US');
+  if (maxLevel > 1){
+    el.continueBtn.classList.remove('hidden');
+    el.continueBtn.textContent = t('continueFrom', { n:Math.min(maxLevel, LEVELS.length) });
+  } else {
+    el.continueBtn.classList.add('hidden');
+  }
+}
+
+function refreshTexts(){
+  el.tagYou.textContent = t('you');
+  el.tagStone.textContent = t('stone');
+  el.missionBtn.textContent = t('stop');
+  if (mission){
+    el.missionName.textContent = t(mission.type);
+    el.missionHint.textContent = mission.phase === 'ready' ? t('ready') : t('hintTiming');
+    el.missionPoints.textContent = '+100';
+  }
+  updateMenu();
+  if (el.introScreen.classList.contains('show')) fillIntro();
+  if (el.resultScreen.classList.contains('show')) fillResult();
+  updateGap();
+}
+
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  app.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+  el.langBtn.textContent = lang === 'ar' ? 'EN' : 'ع';
+  $$('[data-i18n]').forEach(function(node){ node.textContent = t(node.dataset.i18n); });
+  refreshTexts();
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  elapsed += dt;
+  if (shakeT > 0) shakeT -= dt;
+  if (state === 'paused') return;
+  updateFx(dt);
+
+  if (state === 'intro'){
+    introT += dt;
+    if (introT > 1.5) beginCountdown();
+    return;
+  }
+
+  if (state === 'countdown'){
+    countdownT -= dt;
+    const n = Math.ceil(countdownT / 0.7);
+    if (n !== lastCount){
+      lastCount = n;
+      if (n > 0){ el.countdownNum.textContent = n; popCount(); Sound.count(); }
+    }
+    if (countdownT <= 0) startRace();
+    return;
+  }
+
+  if (state === 'racing'){
+    if (goT > 0){ goT -= dt; if (goT <= 0) el.countdown.classList.remove('show'); }
+    rival.x += rival.speed * dt;
+    if (running) player.x += PLAYER_SPEED * dt;
+    player.trail.push(player.x); if (player.trail.length > 12) player.trail.shift();
+    rival.trail.push(rival.x); if (rival.trail.length > 10) rival.trail.shift();
+    if (nextGate < gates.length && player.x >= gates[nextGate].x){
+      player.x = gates[nextGate].x;
+      openMission(gates[nextGate]);
+      return;
+    }
+    if (player.x >= WORLD_L){ player.x = WORLD_L; winLevel(); return; }
+    if (rival.x >= WORLD_L){ rival.x = WORLD_L; loseLevel(); return; }
+  } else if (state === 'mission'){
+    rival.x += rival.speed * dt;
+    rival.trail.push(rival.x); if (rival.trail.length > 10) rival.trail.shift();
+    if (mission){
+      if (mission.phase === 'ready'){
+        mission.readyT -= dt;
+        if (mission.readyT <= 0){ mission.phase = 'sweep'; el.missionHint.textContent = t('hintTiming'); }
+      } else {
+        mission.p += mission.dir * mission.rate * dt;
+        if (mission.p > 1){ mission.p = 1; mission.dir = -1; }
+        if (mission.p < 0){ mission.p = 0; mission.dir = 1; }
+      }
+      if (mission.hintT > 0){
+        mission.hintT -= dt;
+        if (mission.hintT <= 0) el.missionHint.textContent = t('hintTiming');
+      }
+      updateMissionMarker();
+      const eta = Math.max(0, (WORLD_L - rival.x) / rival.speed);
+      el.missionEta.textContent = t('stoneIn', { n:eta.toFixed(1) });
+      el.missionEta.classList.toggle('danger', eta < 3.2);
+    }
+    if (rival.x >= WORLD_L){ rival.x = WORLD_L; loseLevel(); return; }
+  } else if (state === 'won' || state === 'lost'){
+    if (resultT > 0){
+      resultT -= dt;
+      if (resultT <= 0 && !resultShown) showResult();
+    }
+  }
+
+  gapTimer += dt;
+  if (gapTimer > 0.12){ gapTimer = 0; updateGap(); }
+  updateMap();
+  updateTags();
+}
+
+function updateFx(dt){
+  for (let i = particles.length - 1; i >= 0; i--){
+    const p = particles[i];
+    p.life -= dt;
+    if (p.life <= 0){ particles.splice(i, 1); continue; }
+    p.vy += 420 * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.rot += p.vr * dt;
+  }
+  for (let i = floaters.length - 1; i >= 0; i--){
+    const f = floaters[i];
+    f.life -= dt;
+    f.y -= 42 * dt;
+    if (f.life <= 0) floaters.splice(i, 1);
+  }
+}
+
+/* ---------- drawing ---------- */
+function render(){
+  drawBackground();
+  ctx.save();
+  if (shakeT > 0){
+    const a = shakeT * 26;
+    ctx.translate((Math.random() - 0.5) * a, (Math.random() - 0.5) * a);
+  }
+  drawScenery();
+  drawTrack();
+  drawStartLine();
+  drawGates();
+  drawFinish();
+  drawTokens();
+  drawParticles();
+  drawFloaters();
+  drawEdgeRival();
+  ctx.restore();
+}
+
+function drawBackground(){
+  const W = view.w, H = view.h;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, theme.bg1);
+  g.addColorStop(1, theme.bg2);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  const rg = ctx.createRadialGradient(W * 0.5, H * 0.36, 10, W * 0.5, H * 0.36, Math.max(W, H) * 0.75);
+  rg.addColorStop(0, hexA(theme.glow, 0.55));
+  rg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < stars.length; i++){
+    const s = stars[i];
+    ctx.globalAlpha = 0.22 + 0.32 * (0.5 + 0.5 * Math.sin(elapsed * s.s + s.p));
+    ctx.fillStyle = '#cfe0ff';
+    ctx.beginPath();
+    ctx.arc(s.x * W, s.y * H, s.r, 0, TAU);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawScenery(){
+  const off = -camX() * view.scale * 0.18;
+  ctx.fillStyle = theme.scenery;
+  for (let i = 0; i < shapes.length; i++){
+    const s = shapes[i];
+    const sx = mod(s.x * view.w + off, view.w + 220) - 110;
+    const sy = s.y * view.h;
+    ctx.globalAlpha = s.a;
+    if (s.t === 0){
+      ctx.beginPath(); ctx.arc(sx, sy, s.s * 0.5, 0, TAU); ctx.fill();
+    } else if (s.t === 1){
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - s.s * 0.5);
+      ctx.lineTo(sx + s.s * 0.5, sy + s.s * 0.5);
+      ctx.lineTo(sx - s.s * 0.5, sy + s.s * 0.5);
+      ctx.closePath(); ctx.fill();
+    } else {
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(s.p + elapsed * 0.02);
+      ctx.fillRect(-s.s * 0.4, -s.s * 0.4, s.s * 0.8, s.s * 0.8);
+      ctx.restore();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawTrack(){
+  const W = view.w;
+  const top = view.trackCY - view.bandH / 2;
+  const bot = view.trackCY + view.bandH / 2;
+  // soft glow behind the track
+  ctx.save();
+  const halo = ctx.createRadialGradient(W * 0.5, view.trackCY, 20, W * 0.5, view.trackCY, W * 0.7);
+  halo.addColorStop(0, hexA(theme.accent, 0.10));
+  halo.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, top - 90, W, view.bandH + 180);
+  ctx.restore();
+  ctx.save();
+  ctx.shadowColor = hexA(theme.accent, 0.45);
+  ctx.shadowBlur = 34;
+  roundRect(ctx, -30, top, W + 60, view.bandH, 26);
+  ctx.fillStyle = 'rgba(18,30,60,.85)';
+  ctx.fill();
+  ctx.restore();
+  // surface
+  const g = ctx.createLinearGradient(0, top, 0, bot);
+  g.addColorStop(0, 'rgba(42,62,110,.92)');
+  g.addColorStop(0.45, 'rgba(22,36,70,.95)');
+  g.addColorStop(1, 'rgba(12,22,44,.97)');
+  roundRect(ctx, -30, top, W + 60, view.bandH, 26);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(130,175,255,.22)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  // top highlight
+  ctx.beginPath();
+  ctx.moveTo(8, top + 2.5); ctx.lineTo(W - 8, top + 2.5);
+  ctx.strokeStyle = 'rgba(255,255,255,.10)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  // moving dust / speed streaks
+  const off = -camX() * view.scale * 0.5;
+  for (let i = 0; i < dust.length; i++){
+    const d = dust[i];
+    const sx = mod(d.x * W + off, W + 60) - 30;
+    const sy = view.trackCY + (d.y - 0.5) * view.bandH * 0.9;
+    ctx.globalAlpha = 0.10 + 0.16 * d.v;
+    ctx.fillStyle = hexA(theme.accent, 0.55);
+    ctx.fillRect(sx, sy, 5 + 8 * d.v, 1.5);
+  }
+  ctx.globalAlpha = 1;
+  // lane divider
+  ctx.setLineDash([16, 14]);
+  ctx.lineDashOffset = mod(camX() * view.scale, 30);
+  ctx.strokeStyle = 'rgba(150,180,240,.20)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-30, view.trackCY); ctx.lineTo(W + 30, view.trackCY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // player lane edge
+  ctx.strokeStyle = hexA(theme.accent, 0.22);
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-30, bot - 7); ctx.lineTo(W + 30, bot - 7);
+  ctx.stroke();
+  // reflection under the track
+  const rg = ctx.createLinearGradient(0, bot, 0, bot + 90);
+  rg.addColorStop(0, hexA(theme.accent, 0.08));
+  rg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, bot, W, 60);
+  ctx.restore();
+}
+
+function drawStartLine(){
+  const x = sxOf(0);
+  if (x < -20 || x > view.w + 20) return;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,.3)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.moveTo(x, view.trackCY - view.bandH / 2 + 6);
+  ctx.lineTo(x, view.trackCY + view.bandH / 2 - 6);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawGates(){
+  const bandTop = view.trackCY - view.bandH / 2;
+  const bandBot = view.trackCY + view.bandH / 2;
+  for (let i = 0; i < gates.length; i++){
+    const g = gates[i];
+    const x = sxOf(g.x);
+    if (x < -70 || x > view.w + 70) continue;
+    const col = MCOLOR[g.type] || '#39e6d0';
+    const laneTop = view.trackCY + view.bandH * 0.05;
+    const laneBot = bandBot - 6;
+    ctx.save();
+    if (g.done){
+      ctx.globalAlpha = 0.3;
+      ctx.fillStyle = col;
+      roundRect(ctx, x - 3, laneTop, 6, 10, 3); ctx.fill();
+      roundRect(ctx, x - 3, laneBot - 10, 6, 10, 3); ctx.fill();
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 16;
+      const lg = ctx.createLinearGradient(0, laneTop, 0, laneBot);
+      lg.addColorStop(0, hexA(col, 0.35));
+      lg.addColorStop(0.5, col);
+      lg.addColorStop(1, hexA(col, 0.5));
+      ctx.fillStyle = lg;
+      roundRect(ctx, x - 4, laneTop, 8, laneBot - laneTop, 4);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 0.8;
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      for (let k = 0; k < 2; k++){
+        const yy = laneTop + 14 + k * 12;
+        if (yy > laneBot - 8) break;
+        ctx.beginPath();
+        ctx.moveTo(x - 6, yy); ctx.lineTo(x, yy + 5); ctx.lineTo(x + 6, yy);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    drawGateBadge(x, bandTop - 28, g.type, g.done, g === gates[nextGate] && !g.done);
+    ctx.restore();
+  }
+}
+
+function drawGateBadge(x, y, type, done, next){
+  const col = MCOLOR[type] || '#39e6d0';
+  if (next && !done){
+    ctx.beginPath();
+    ctx.arc(x, y, 20 + Math.sin(elapsed * 4) * 2, 0, TAU);
+    ctx.strokeStyle = hexA(col, 0.35);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(x, y, 15, 0, TAU);
+  ctx.fillStyle = 'rgba(10,16,34,.94)';
+  ctx.fill();
+  ctx.strokeStyle = done ? '#3ddc84' : col;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(x, y);
+  drawMissionIcon(type, 18);
+  ctx.restore();
+  if (done){
+    ctx.beginPath();
+    ctx.arc(x + 11, y - 11, 7, 0, TAU);
+    ctx.fillStyle = '#3ddc84';
+    ctx.fill();
+    ctx.strokeStyle = '#06281a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + 8, y - 11);
+    ctx.lineTo(x + 10.5, y - 8.5);
+    ctx.lineTo(x + 14.5, y - 14);
+    ctx.stroke();
+  }
+}
+
+function drawMissionIcon(type, size){
+  ctx.save();
+  ctx.scale(size / 24, size / 24);
+  ctx.translate(-12, -12);
+  if (type === 'farm'){
+    ctx.fillStyle = '#ff9f43';
+    ctx.beginPath();
+    ctx.moveTo(12, 21);
+    ctx.lineTo(6.2, 10.4);
+    ctx.lineTo(17.8, 10.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#3ddc84';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(12, 10.4); ctx.lineTo(12, 5.6);
+    ctx.moveTo(12, 6.4); ctx.lineTo(8.6, 3.2);
+    ctx.moveTo(12, 6.4); ctx.lineTo(15.4, 3.2);
+    ctx.stroke();
+  } else if (type === 'rest'){
+    ctx.fillStyle = '#6ea8ff';
+    ctx.beginPath();
+    ctx.moveTo(3.5, 11.5); ctx.lineTo(12, 3.5); ctx.lineTo(20.5, 11.5);
+    ctx.lineTo(20.5, 20.5); ctx.lineTo(3.5, 20.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#0b1328';
+    ctx.fillRect(10, 14, 4, 6);
+  } else if (type === 'river'){
+    ctx.strokeStyle = '#39e6d0';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 3; k++){
+      const yy = 8 + k * 5;
+      ctx.beginPath();
+      ctx.moveTo(3, yy);
+      ctx.bezierCurveTo(6, yy - 2.2, 8, yy + 2.2, 11, yy);
+      ctx.bezierCurveTo(14, yy - 2.2, 16, yy + 2.2, 19, yy);
+      ctx.bezierCurveTo(20.4, yy - 1, 21.4, yy - 0.6, 22.2, yy - 0.4);
+      ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle = '#ff5d6c';
+    roundRect(ctx, 3, 7, 18, 10, 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(6.5, 17); ctx.lineTo(17, 7);
+    ctx.moveTo(10.5, 17); ctx.lineTo(21, 7);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawFinish(){
+  const x = sxOf(WORLD_L);
+  if (x < -80 || x > view.w + 80) return;
+  const top = view.trackCY - view.bandH / 2;
+  const h = view.bandH, rows = 6, cw = 8, ch = h / rows;
+  for (let r = 0; r < rows; r++){
+    for (let c = 0; c < 2; c++){
+      ctx.fillStyle = ((r + c) % 2) ? '#f4f7ff' : '#0b1226';
+      ctx.fillRect(x - 8 + c * cw, top + r * ch, cw, ch);
+    }
+  }
+  ctx.save();
+  ctx.shadowColor = '#fff';
+  ctx.shadowBlur = 18;
+  ctx.strokeStyle = 'rgba(255,255,255,.9)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, top - 4); ctx.lineTo(x, top + h + 4);
+  ctx.stroke();
+  ctx.restore();
+  const py = top - 48;
+  ctx.strokeStyle = '#dbe6ff';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x, top); ctx.lineTo(x, py);
+  ctx.stroke();
+  for (let r = 0; r < 2; r++){
+    for (let c = 0; c < 3; c++){
+      ctx.fillStyle = ((r + c) % 2) ? '#fff' : '#0b1226';
+      ctx.fillRect(x + 2 + c * 7, py + r * 7, 7, 7);
+    }
+  }
+}
+
+function drawTokens(){
+  const py = view.trackCY + view.bandH * 0.21;
+  const sy = view.trackCY - view.bandH * 0.21;
+  for (let i = 0; i < rival.trail.length; i++){
+    const t = i / rival.trail.length;
+    ctx.globalAlpha = 0.04 + 0.14 * t;
+    ctx.fillStyle = '#f5a524';
+    ctx.beginPath();
+    ctx.arc(sxOf(rival.trail[i]), sy + 2, 9 * (0.4 + t * 0.6), 0, TAU);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < player.trail.length; i++){
+    const t = i / player.trail.length;
+    ctx.globalAlpha = 0.04 + 0.18 * t;
+    ctx.fillStyle = '#39e6d0';
+    const s = 9 * (0.4 + t * 0.6);
+    ctx.save();
+    ctx.translate(sxOf(player.trail[i]), py);
+    roundRect(ctx, -s / 2, -s / 2, s, s, s * 0.3);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  drawTurtle(sxOf(rival.x), sy);
+  drawRabbit(sxOf(player.x), py, 1, true);
+}
+
+function drawRabbit(x, y, alpha, glow){
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (glow){ ctx.shadowColor = '#39e6d0'; ctx.shadowBlur = 20; }
+  for (let side = -1; side <= 1; side += 2){
+    ctx.save();
+    ctx.translate(x + side * 6.5, y - 13);
+    ctx.rotate(side * 0.16);
+    ctx.fillStyle = '#7cf7e8';
+    ctx.strokeStyle = 'rgba(234,255,251,.9)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 4.4, 9.5, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#d9fffa';
+    ctx.beginPath();
+    ctx.ellipse(0, 0.5, 1.8, 5.8, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  const hg = ctx.createLinearGradient(x - 13, y - 8, x + 13, y + 12);
+  hg.addColorStop(0, '#9dfcf0');
+  hg.addColorStop(1, '#22c4b2');
+  ctx.fillStyle = hg;
+  roundRect(ctx, x - 13, y - 9, 26, 23, 10);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(234,255,251,.9)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(10,30,40,.45)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x - 5.2, y + 8);
+  ctx.lineTo(x + 5.2, y + 8);
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  roundRect(ctx, x - 4.6, y + 8, 4.1, 7, 1.5); ctx.fill();
+  roundRect(ctx, x + 0.5, y + 8, 4.1, 7, 1.5); ctx.fill();
+  ctx.strokeStyle = 'rgba(10,30,40,.35)';
+  ctx.lineWidth = 0.8;
+  roundRect(ctx, x - 4.6, y + 8, 4.1, 7, 1.5); ctx.stroke();
+  roundRect(ctx, x + 0.5, y + 8, 4.1, 7, 1.5); ctx.stroke();
+  ctx.restore();
+}
+
+function drawTurtle(x, y){
+  ctx.save();
+  const ag = ctx.createRadialGradient(x, y, 2, x, y, 32);
+  ag.addColorStop(0, 'rgba(245,165,36,.20)');
+  ag.addColorStop(1, 'rgba(245,165,36,0)');
+  ctx.fillStyle = ag;
+  ctx.beginPath();
+  ctx.arc(x, y, 32, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#b06a12';
+  roundRect(ctx, x - 22, y + 3, 6, 4, 2); ctx.fill();
+  const dome = function(){
+    ctx.beginPath();
+    ctx.moveTo(x - 18, y + 8);
+    ctx.bezierCurveTo(x - 18, y - 7, x - 10, y - 13, x, y - 13);
+    ctx.bezierCurveTo(x + 10, y - 13, x + 18, y - 7, x + 18, y + 8);
+    ctx.closePath();
+  };
+  dome();
+  const sg = ctx.createLinearGradient(x - 14, y - 13, x + 14, y + 8);
+  sg.addColorStop(0, '#ffd166');
+  sg.addColorStop(1, '#d98a14');
+  ctx.fillStyle = sg;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,225,170,.9)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.save();
+  dome();
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(110,60,8,.6)';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++){
+    const a = Math.PI / 6 + i * TAU / 6;
+    const px = x + Math.cos(a) * 6.2, py = y - 2 + Math.sin(a) * 6.2;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  for (let i = 0; i < 6; i++){
+    const a = Math.PI / 6 + i * TAU / 6;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(a) * 6.2, y - 2 + Math.sin(a) * 6.2);
+    ctx.lineTo(x + Math.cos(a) * 20, y - 2 + Math.sin(a) * 20);
+    ctx.stroke();
+  }
+  ctx.restore();
+  roundRect(ctx, x - 20, y + 6, 40, 7, 3.5);
+  const rg = ctx.createLinearGradient(0, y + 6, 0, y + 13);
+  rg.addColorStop(0, '#c97a10');
+  rg.addColorStop(1, '#7a4a0e');
+  ctx.fillStyle = rg;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,225,170,.5)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = '#b06a12';
+  roundRect(ctx, x - 17, y + 10, 7, 5, 2.5); ctx.fill();
+  roundRect(ctx, x + 10, y + 10, 7, 5, 2.5); ctx.fill();
+  ctx.restore();
+}
+
+function drawParticles(){
+  for (let i = 0; i < particles.length; i++){
+    const p = particles[i];
+    ctx.globalAlpha = Math.max(0, p.life / p.max);
+    ctx.fillStyle = p.color;
+    if (p.shape === 'rect'){
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+      ctx.restore();
+    } else {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size / 2, 0, TAU);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawFloaters(){
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.direction = 'ltr';
+  ctx.font = '900 18px "Noto Kufi Arabic", system-ui, sans-serif';
+  for (let i = 0; i < floaters.length; i++){
+    const f = floaters[i];
+    ctx.globalAlpha = Math.min(1, f.life / f.max * 1.6);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+function drawEdgeRival(){
+  const rx = sxOf(rival.x);
+  const sy = view.trackCY - view.bandH * 0.21;
+  if (rx < -8){
+    ctx.save();
+    ctx.translate(16, sy);
+    ctx.fillStyle = 'rgba(245,165,36,.9)';
+    ctx.beginPath(); ctx.arc(0, 0, 7, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(245,165,36,.7)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(-6, 0); ctx.stroke();
+    ctx.restore();
+  } else if (rx > view.w + 8){
+    ctx.save();
+    ctx.translate(view.w - 16, sy);
+    ctx.fillStyle = 'rgba(245,165,36,.9)';
+    ctx.beginPath(); ctx.arc(0, 0, 7, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(245,165,36,.7)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(6, 0); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/* ---------- input ---------- */
+function endRun(e){
+  if (activePointer !== null && e && e.pointerId !== activePointer) return;
+  activePointer = null;
+  setRunning(false);
+}
+el.runPad.addEventListener('pointerdown', function(e){
+  e.preventDefault();
+  Sound.unlock();
+  if (activePointer !== null && activePointer !== e.pointerId) return;
+  activePointer = e.pointerId;
+  try { el.runPad.setPointerCapture(e.pointerId); } catch (err) {}
+  setRunning(true);
+});
+el.runPad.addEventListener('pointerup', endRun);
+el.runPad.addEventListener('pointercancel', endRun);
+el.runPad.addEventListener('lostpointercapture', function(){ activePointer = null; setRunning(false); });
+
+function missionTap(e){
+  if (state !== 'mission') return;
+  e.preventDefault();
+  e.stopPropagation();
+  Sound.unlock();
+  attemptMission();
+}
+el.missionBtn.addEventListener('pointerdown', missionTap);
+el.timing.addEventListener('pointerdown', missionTap);
+
+window.addEventListener('keydown', function(e){
+  if (e.code === 'Space' || e.code === 'ArrowRight'){
+    e.preventDefault();
+    if (e.repeat) return;
+    Sound.unlock();
+    if (state === 'mission') attemptMission();
+    else if (state === 'racing' || state === 'countdown') setRunning(true);
+  } else if (e.code === 'KeyP' || e.code === 'Escape'){
+    if (state === 'racing' || state === 'mission' || state === 'countdown' || state === 'intro' || state === 'paused'){
+      e.preventDefault();
+      togglePause();
+    }
+  }
+});
+window.addEventListener('keyup', function(e){
+  if (e.code === 'Space' || e.code === 'ArrowRight') setRunning(false);
+});
+window.addEventListener('blur', function(){ setRunning(false); });
+
+document.addEventListener('pointerdown', function(){ Sound.unlock(); }, { passive:true });
+app.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+
+el.startBtn.addEventListener('click', function(){
+  Sound.unlock();
+  el.startBtn.blur();
+  baseScore = 0;
+  startLevel(0);
+});
+el.continueBtn.addEventListener('click', function(){
+  Sound.unlock();
+  el.continueBtn.blur();
+  baseScore = 0;
+  startLevel(clamp(maxLevel, 1, LEVELS.length) - 1);
+});
+el.nextBtn.addEventListener('click', onNext);
+el.retryBtn.addEventListener('click', onRetry);
+el.menuBtn.addEventListener('click', showMenu);
+el.resumeBtn.addEventListener('click', resumeGame);
+el.restartBtn.addEventListener('click', function(){
+  hideOverlay(el.pauseScreen);
+  startLevel(levelIndex);
+});
+el.quitBtn.addEventListener('click', showMenu);
+el.pauseBtn.addEventListener('click', togglePause);
+el.introScreen.addEventListener('pointerdown', function(e){
+  if (state === 'intro'){ e.preventDefault(); beginCountdown(); }
+});
+el.soundBtn.addEventListener('click', function(){
+  soundOn = !soundOn;
+  Store.set('sound', soundOn);
+  Sound.setMuted(!soundOn);
+  Sound.unlock();
+  el.soundBtn.textContent = soundOn ? '🔊' : '🔇';
+});
+el.langBtn.addEventListener('click', function(){
+  lang = lang === 'ar' ? 'en' : 'ar';
+  Store.set('lang', lang);
+  applyLang();
+});
+
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden && (state === 'racing' || state === 'mission' || state === 'countdown' || state === 'intro')){
+    togglePause();
+  }
+});
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', function(){ setTimeout(resize, 120); });
+
+/* ---------- test / debug hook ---------- */
+window.__SS = {
+  get state(){ return state; },
+  get level(){ return levelIndex + 1; },
+  get score(){ return baseScore + ((state === 'won' || state === 'lost') ? 0 : levelScore); },
+  get playerX(){ return player.x; },
+  get rivalX(){ return rival.x; },
+  get fps(){ return fps; },
+  get running(){ return running; },
+  get mission(){
+    return mission ? { p:mission.p, g0:mission.g0, g1:mission.g1, phase:mission.phase, type:mission.type } : null;
+  },
+  get gates(){
+    return gates.map(function(g){ return { x:g.x, done:g.done, type:g.type }; });
+  },
+  startLevel: function(n){
+    baseScore = 0;
+    startLevel(clamp((n | 0) - 1, 0, LEVELS.length - 1));
+  },
+  skipIntro: function(){
+    if (state === 'intro') beginCountdown();
+    else if (state === 'countdown') countdownT = 0.001;
+  },
+  setRunning: function(v){ setRunning(!!v); },
+  attempt: function(){ attemptMission(); },
+  autoHit: function(){
+    if (state !== 'mission' || !mission) return -1;
+    const c = (mission.g0 + mission.g1) / 2;
+    let d;
+    if (mission.phase === 'ready'){
+      d = mission.readyT + c / mission.rate;
+    } else if (mission.dir > 0){
+      d = (mission.p <= c ? (c - mission.p) : (1 - mission.p) + (1 - c)) / mission.rate;
+    } else {
+      d = (mission.p >= c ? (mission.p - c) : mission.p + c) / mission.rate;
+    }
+    const delay = Math.max(0, d * 1000);
+    setTimeout(function(){ if (state === 'mission') attemptMission(); }, delay + 20);
+    return delay;
+  }
+};
+
+/* ---------- boot ---------- */
+function loop(now){
+  if (!lastTime) lastTime = now;
+  let dt = (now - lastTime) / 1000;
+  lastTime = now;
+  if (dt > 0.05) dt = 0.05;
+  if (dt < 0) dt = 0;
+  update(dt);
+  render();
+  frames++;
+  fpsT += dt;
+  if (fpsT >= 1){ fps = frames / fpsT; frames = 0; fpsT = 0; }
+  requestAnimationFrame(loop);
+}
+
+lang = Store.get('lang', 'ar') === 'en' ? 'en' : 'ar';
+soundOn = Store.get('sound', true) !== false;
+best = Number(Store.get('best', 0)) || 0;
+maxLevel = clamp(Number(Store.get('maxLevel', 1)) || 1, 1, LEVELS.length);
+Sound.setMuted(!soundOn);
+el.soundBtn.textContent = soundOn ? '🔊' : '🔇';
+
+applyLang();
+resize();
+showMenu();
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
